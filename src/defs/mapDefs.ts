@@ -6,16 +6,15 @@ export interface PlacementSpot {
   kind: SpotKind;
 }
 
+/** どのマップでも同じマスの並び。 */
+export const GRID = { cols: 8, rows: 13, tileSize: 50, offsetY: 50 } as const;
+
 export interface MapDef {
-  cols: number;
-  rows: number;
-  tileSize: number;
-  gridOffsetY: number;
   /**
    * 各パスのウェイポイント列（[col, row] 座標）。
    * paths[i] の終端が goalCols[i] の位置に対応する。
    */
-  paths: readonly (readonly [number, number])[][];
+  paths: readonly (readonly (readonly [number, number])[])[];
   goalCols: readonly number[];
   goalRow: number;
   initialGoalIdx: number;
@@ -27,12 +26,7 @@ export interface MapDef {
  * パス・ゴール位置・建設スポットなどをここで一元管理する。
  * 新たなパスやスポットを追加するには、この定義を編集するだけでよい。
  */
-export const MAP_DEF: MapDef = {
-  cols: 8,
-  rows: 13,
-  tileSize: 50,
-  gridOffsetY: 50,
-
+export const REEF_MAP: MapDef = {
   // 5本の独立したジグザグ経路（上端 row=0 → 下端 row=12）
   // paths[i] の終端ゴール列 = goalCols[i]
   paths: [

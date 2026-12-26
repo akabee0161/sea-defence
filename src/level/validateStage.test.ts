@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import type { MapDef } from '../defs/mapDefs.ts';
+import { getStage, STAGES, type StageDef } from '../defs/stageDefs.ts';
+import { validateStage } from './validateStage.ts';
+
+const base = getStage(6);
+const withMap = (map: Partial<MapDef>): StageDef => ({
+  ...base,
+  map: { ...base.map, ...map },
+});
+
+describe('validateStage', () => {
+  it.each(
+    STAGES.map((s) => [s.id, s] as const),
+  )('ステージ %i のデータは正しい', (_id, s) => {
+    expect(validateStage(s)).toEqual([]);
+  });
+  it('道の終わりが卵の場所と違うと知らせる', () => {
+    expect(validateStage(withMap({ goalCols: [1, 7, 3, 5, 2] }))).toContain(
+      '道 0 の終わりが卵の場所と合いません',
+    );
+  });
+  it('道の仲間が道の外にあると知らせる', () => {
+    expect(
+      validateStage(
+        withMap({ placementSpots: [{ col: 2, row: 2, kind: 'coral' }] }),
+      ),
+    ).toContain('coral (2,2) は道の上に置いてください');
+  });
+  it('岸の仲間が道の上にあると知らせる', () => {
+    expect(
+      validateStage(
+        withMap({ placementSpots: [{ col: 0, row: 2, kind: 'octopus' }] }),
+      ),
+    ).toContain('octopus (0,2) は道の外に置いてください');
+  });
+  it('同じ場所が 2 つあると知らせる', () => {
+    const s = { col: 2, row: 2, kind: 'octopus' } as const;
+    expect(validateStage(withMap({ placementSpots: [s, s] }))).toContain(
+      '置き場所 (2,2) が重なっています',
+    );
+  });
+  it('無い出口からサメが出ると知らせる', () => {
+    const waves: StageDef['waves'] = [
+      { timeBonusTargetSec: 1, spawns: [{ enemyId: 'small', spawnIdx: 9 }] },
+    ];
+    expect(validateStage({ ...base, waves })).toContain(
+      'ウェーブ 1 の出口 9 がありません',
+    );
+  });
+  it('道と卵の場所の数が違うと知らせる', () => {
+    expect(validateStage(withMap({ goalCols: [0] }))).toContain(
+      '道の数と卵の場所の数が違います',
+    );
+  });
+  it('斜めの道を知らせる', () => {
+    const paths: MapDef['paths'] = [
+      [
+        [0, 0],
+        [1, 12],
+        [0, 12],
+      ],
+    ];
+    expect(
+      validateStage(withMap({ paths, goalCols: [0], placementSpots: [] })),
+    ).toContain('道 0 が斜めになっています');
+  });
+  it('格子の外の場所を知らせる', () => {
+    expect(
+      validateStage(
+        withMap({ placementSpots: [{ col: 8, row: 2, kind: 'octopus' }] }),
+      ),
+    ).toEqual(['(8,2) が画面の外です']);
+  });
+  it('無いステージは分かる言葉で失敗する', () => {
+    expect(() => getStage(99)).toThrow('ステージ 99 がありません');
+  });
+});

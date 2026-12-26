@@ -1,5 +1,6 @@
 import './style.css';
 import { Game } from './core/Game.ts';
+import { getStage } from './defs/stageDefs.ts';
 import { GRID_OFFSET_Y, TILE_SIZE } from './level/MapGrid.ts';
 
 const COLS = 8;
@@ -15,7 +16,7 @@ if (!canvas) throw new Error('Canvas element #game-canvas not found');
 canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
-const game = new Game(canvas);
+const game = new Game(canvas, getStage(6));
 game.start();
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────

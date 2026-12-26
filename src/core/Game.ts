@@ -1,18 +1,13 @@
 import { ENEMY_DEFS } from '../defs/enemyDefs.ts';
 import type { PlacementSpot } from '../defs/mapDefs.ts';
+import type { StageDef } from '../defs/stageDefs.ts';
 import { Bullet } from '../entities/Bullet.ts';
 import { CoralWall } from '../entities/CoralWall.ts';
 import { EATING_INTERVAL, Enemy, type EnemyKind } from '../entities/Enemy.ts';
 import { Particle } from '../entities/Particle.ts';
 import { Player } from '../entities/Player.ts';
 import { createTower, type Tower, TowerKind } from '../entities/Tower.ts';
-import {
-  GOAL_COLS,
-  GOAL_ROW,
-  INITIAL_GOAL_IDX,
-  MapGrid,
-  TILE_SIZE,
-} from '../level/MapGrid.ts';
+import { MapGrid, TILE_SIZE } from '../level/MapGrid.ts';
 import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
@@ -25,7 +20,6 @@ const FIXED_TIMESTEP = 1000 / 60;
 const MAX_ACCUMULATED = FIXED_TIMESTEP * 5;
 
 const EGGS_PER_GOAL = 3;
-const INITIAL_CRACKED_EGGS = 3;
 
 const DAMAGE_FLASH_DURATION = 0.4;
 const ATTACK_COOLDOWN = 2.0;
@@ -64,9 +58,10 @@ export class Game {
   private attackCooldown = 0;
   private isPlayerAttacking = false;
 
-  private goalEggs = [EGGS_PER_GOAL, 0, 0, 0, 0] as number[];
-  private crackedEggs = INITIAL_CRACKED_EGGS;
-  private activeGoalIndices = new Set<number>([INITIAL_GOAL_IDX]);
+  private readonly stage: StageDef;
+  private goalEggs: number[] = [];
+  private crackedEggs = 0;
+  private activeGoalIndices = new Set<number>();
 
   private get playerHp(): number {
     let total = 0;
@@ -94,14 +89,17 @@ export class Game {
   private rafId = 0;
   private running = false;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, stage: StageDef) {
+    this.stage = stage;
     this.renderer = new Renderer(canvas);
-    this.mapGrid = new MapGrid();
+    this.mapGrid = new MapGrid(stage.map);
+    this.resetEggs();
     this.bulletPool = new ObjectPool<Bullet>(() => new Bullet());
     this.particlePool = new ObjectPool<Particle>(() => new Particle());
     this.scoreManager = new ScoreManager();
 
     this.waveManager = new WaveManager(
+      stage.waves,
       (kind: EnemyKind, spawnIdx: number) => {
         this.spawnEnemy(kind, spawnIdx);
       },
@@ -155,9 +153,7 @@ export class Game {
   }
 
   restart(): void {
-    this.goalEggs = [EGGS_PER_GOAL, 0, 0, 0, 0];
-    this.crackedEggs = INITIAL_CRACKED_EGGS;
-    this.activeGoalIndices = new Set([INITIAL_GOAL_IDX]);
+    this.resetEggs();
     this.mapGrid.reset();
     this.eggPlacingPhase = false;
     this.waveClearPhase = false;
@@ -183,6 +179,15 @@ export class Game {
     this.attackTarget = null;
     this.attackCooldown = 0;
     this.isPlayerAttacking = false;
+  }
+
+  private resetEggs(): void {
+    const { goalCols, initialGoalIdx } = this.mapGrid;
+    this.goalEggs = goalCols.map((_, i) =>
+      i === initialGoalIdx ? EGGS_PER_GOAL : 0,
+    );
+    this.crackedEggs = this.stage.initialCrackedEggs;
+    this.activeGoalIndices = new Set([initialGoalIdx]);
   }
 
   startNextWave(): void {
@@ -444,7 +449,10 @@ export class Game {
 
     for (const gi of this.activeGoalIndices) {
       if (this.goalEggs[gi] <= 0) continue;
-      const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+      const goalCell = {
+        col: this.mapGrid.goalCols[gi],
+        row: this.mapGrid.goalRow,
+      };
       const cells = findPath(spawnCell, goalCell, (c, r) =>
         this.mapGrid.isPathTile(c, r),
       );
@@ -459,7 +467,10 @@ export class Game {
 
     if (!bestWaypoints) {
       for (const gi of this.activeGoalIndices) {
-        const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+        const goalCell = {
+          col: this.mapGrid.goalCols[gi],
+          row: this.mapGrid.goalRow,
+        };
         const cells = findPath(spawnCell, goalCell, (c, r) =>
           this.mapGrid.isPathTile(c, r),
         );
@@ -505,10 +516,10 @@ export class Game {
   }
 
   private handleEggPlaced(col: number, row: number): void {
-    const goalCols = GOAL_COLS;
+    const goalCols = this.mapGrid.goalCols;
     for (let gi = 0; gi < goalCols.length; gi++) {
       if (this.activeGoalIndices.has(gi)) continue;
-      if (row === GOAL_ROW && col === goalCols[gi]) {
+      if (row === this.mapGrid.goalRow && col === goalCols[gi]) {
         this.activeGoalIndices.add(gi);
         this.goalEggs[gi] = EGGS_PER_GOAL;
         this.eggPlacingPhase = false;
@@ -539,7 +550,10 @@ export class Game {
     for (const gi of this.activeGoalIndices) {
       if (gi === enemy.currentGoalIdx) continue;
       if (this.goalEggs[gi] <= 0) continue;
-      const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+      const goalCell = {
+        col: this.mapGrid.goalCols[gi],
+        row: this.mapGrid.goalRow,
+      };
       const cells = findPath(startCell, goalCell, (c, r) =>
         this.mapGrid.isPathTile(c, r),
       );
@@ -1269,11 +1283,14 @@ export class Game {
   private drawEggPlacingOverlay(): void {
     const ctx = this.renderer.context;
     const pulse = 0.55 + 0.45 * Math.sin(Date.now() / 280);
-    const goalCols = GOAL_COLS;
+    const goalCols = this.mapGrid.goalCols;
 
     for (let gi = 0; gi < goalCols.length; gi++) {
       if (this.activeGoalIndices.has(gi)) continue;
-      const { x, y } = this.mapGrid.spotCenter(goalCols[gi], GOAL_ROW);
+      const { x, y } = this.mapGrid.spotCenter(
+        goalCols[gi],
+        this.mapGrid.goalRow,
+      );
 
       ctx.save();
       ctx.beginPath();

@@ -22,7 +22,7 @@ export interface WaveDef {
  * 新たなウェーブを追加するには、この配列にエントリを追加するだけでよい。
  * spawnIdx → スポーン位置: 0=(0,0) 1=(7,0) 2=(1,0) 3=(5,0) 4=(3,0)
  */
-export const WAVE_DEFS: WaveDef[] = [
+export const REEF_WAVES: readonly WaveDef[] = [
   // Wave 1 — path 0 のみ（初期解放）、small ×5
   {
     timeBonusTargetSec: 45,

@@ -27,9 +27,13 @@ export function validateStage(stage: StageDef): string[] {
   if (outside.length > 0) return outside;
 
   const problems: string[] = [];
-  if (paths.length !== goalCols.length) {
-    problems.push('道の数と卵の場所の数が違います');
-  }
+  goalCols.forEach((col, i) => {
+    if (goalCols.indexOf(col) !== i) {
+      problems.push(`卵の場所 ${col} 列が重なっています`);
+    } else if (!paths.some((path) => path[path.length - 1]?.[0] === col)) {
+      problems.push(`卵の場所 ${col} 列に着く道がありません`);
+    }
+  });
   if (goalCols[initialGoalIdx] === undefined) {
     problems.push(`最初の卵の場所 ${initialGoalIdx} がありません`);
   }
@@ -40,7 +44,7 @@ export function validateStage(stage: StageDef): string[] {
     );
     if (slanted) problems.push(`道 ${i} が斜めになっています`);
     const end = path[path.length - 1];
-    if (!end || end[0] !== goalCols[i] || end[1] !== goalRow) {
+    if (!end || !goalCols.includes(end[0]) || end[1] !== goalRow) {
       problems.push(`道 ${i} の終わりが卵の場所と合いません`);
     }
   });

@@ -48,10 +48,37 @@ describe('validateStage', () => {
       'ウェーブ 1 の出口 9 がありません',
     );
   });
-  it('道と卵の場所の数が違うと知らせる', () => {
-    expect(validateStage(withMap({ goalCols: [0] }))).toContain(
-      '道の数と卵の場所の数が違います',
+  it('2 本の道が同じ卵の場所に着いてもよい', () => {
+    const paths: MapDef['paths'] = [
+      [
+        [0, 0],
+        [0, 12],
+      ],
+      [
+        [7, 0],
+        [7, 6],
+        [0, 6],
+        [0, 12],
+      ],
+    ];
+    expect(
+      validateStage(
+        withMap({ paths, goalCols: [0], placementSpots: [] }),
+      ).filter((p) => !p.startsWith('ウェーブ')),
+    ).toEqual([]);
+  });
+  it('卵の場所に同じ列が 2 つあると知らせる', () => {
+    expect(validateStage(withMap({ goalCols: [0, 7, 3, 5, 2, 2] }))).toContain(
+      '卵の場所 2 列が重なっています',
     );
+  });
+  it('どの道も着かない卵の場所を知らせる', () => {
+    expect(validateStage(withMap({ goalCols: [0, 7, 3, 5, 2, 6] }))).toContain(
+      '卵の場所 6 列に着く道がありません',
+    );
+  });
+  it('ステージは 1〜6 がそろっている', () => {
+    expect(STAGES.map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6]);
   });
   it('斜めの道を知らせる', () => {
     const paths: MapDef['paths'] = [

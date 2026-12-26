@@ -339,4 +339,24 @@ describe('Game の操作', () => {
     run(0.5);
     expect(game.snapshot().enemies).not.toEqual(before);
   });
+  it('今の案内の種類が分かる', () => {
+    const { game, run } = setup(getStage(1), { tutorial: true });
+    expect(game.guideType).toBeNull();
+    run(0.1);
+    expect(game.guideType).toBe('approach');
+  });
+  it('止める・動かすを指定できる', () => {
+    const { game } = setup();
+    game.setPaused(true);
+    game.setPaused(true);
+    expect(game.isPaused).toBe(true);
+    game.setPaused(false);
+    expect(game.isPaused).toBe(false);
+  });
+  it('案内中は、頼んでいない場所に影絵を出さない', () => {
+    const { game, run } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    // 開始位置のそばには別のタコの場所 (4,10) がある
+    expect(game.snapshot().nearSpot).toBeNull();
+  });
 });

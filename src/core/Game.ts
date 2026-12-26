@@ -1,6 +1,6 @@
 import { ENEMY_DEFS } from '../defs/enemyDefs.ts';
 import type { PlacementSpot } from '../defs/mapDefs.ts';
-import type { StageDef } from '../defs/stageDefs.ts';
+import type { StageDef, TutorialStep } from '../defs/stageDefs.ts';
 import { Bullet } from '../entities/Bullet.ts';
 import { CoralWall } from '../entities/CoralWall.ts';
 import { EATING_INTERVAL, Enemy, type EnemyKind } from '../entities/Enemy.ts';
@@ -11,11 +11,11 @@ import { MapGrid, TILE_SIZE } from '../level/MapGrid.ts';
 import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
+import { getSilhouette } from './allyImage.ts';
 import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
 import { ScoreManager } from './ScoreManager.ts';
-import { getSilhouette } from './silhouette.ts';
 import { Tutorial } from './Tutorial.ts';
 import { decideTap } from './tapAction.ts';
 import { WaveManager } from './WaveManager.ts';
@@ -197,7 +197,16 @@ export class Game {
   }
 
   togglePause(): void {
-    this._isPaused = !this._isPaused;
+    this.setPaused(!this._isPaused);
+  }
+
+  setPaused(paused: boolean): void {
+    this._isPaused = paused;
+  }
+
+  /** 画面に出している案内の種類 */
+  get guideType(): TutorialStep['type'] | null {
+    return this.tutorial.current?.type ?? null;
   }
 
   restart(): void {
@@ -750,7 +759,11 @@ export class Game {
   private findNearSpot(): PlacementSpot | null {
     let nearest: PlacementSpot | null = null;
     let nearestDist = NEAR_SPOT_DIST;
+    const step = this.tutorial.current;
+    // 案内中は、頼んでいる場所だけに影絵を出す
+    const asked = step && 'spot' in step ? step.spot : null;
     for (const spot of this.mapGrid.allSpots) {
+      if (asked && (spot.col !== asked.col || spot.row !== asked.row)) continue;
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
       const center = this.mapGrid.spotCenter(spot.col, spot.row);
       const dist = this.player.pos.distanceTo(center);
@@ -855,7 +868,7 @@ export class Game {
     this.drawSpawnPreview();
     if (nearSpot) this.drawSpotSilhouette(nearSpot);
     this.drawHatchingEggs();
-    if (this.notice !== null && !this.gameOver) this.drawBanner(this.notice);
+    this.drawMessage();
 
     if (this.damageFlashTimer > 0) this.drawDamageFlash();
 
@@ -1044,7 +1057,8 @@ export class Game {
     ctx.textAlign = 'right';
     ctx.font = `bold 13px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 160, CY);
+    // 右のボタン（?・⏸・↩・▶ か「つぎへ」）の分を空ける
+    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 195, CY);
     ctx.restore();
   }
 
@@ -1340,6 +1354,56 @@ export class Game {
     ctx.restore();
   }
 
+  /** 案内と知らせ。重なったら知らせを出す */
+  private drawMessage(): void {
+    if (this.gameOver) return;
+    const step = this.tutorial.current;
+    if (step) this.drawPointer(step);
+    const text = this.notice ?? step?.text;
+    if (text) this.drawBanner(text);
+  }
+
+  /** 案内で触ってほしい所。▶ はボタンの側を光らせる */
+  private drawPointer(step: TutorialStep): void {
+    if (step.type === 'approach' || step.type === 'place') {
+      this.drawFingerAt(this.mapGrid.spotCenter(step.spot.col, step.spot.row));
+    } else if (step.type === 'dash') {
+      let lowest: Enemy | null = null;
+      for (const enemy of this.enemies) {
+        if (!enemy.isActive || enemy.isDying) continue;
+        if (!lowest || enemy.pos.y > lowest.pos.y) lowest = enemy;
+      }
+      if (lowest) this.drawFingerAt(lowest.pos);
+    }
+  }
+
+  /** 広がる黄色い輪と、下から指す白い指 */
+  private drawFingerAt({ x, y }: Vector2D): void {
+    const ctx = this.renderer.context;
+    const time = Date.now() / 1000;
+    const wave = time % 1; // 約 1 秒周期
+    const bob = Math.sin(time * Math.PI * 2) * 4;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 18 + wave * 22, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 224, 102, ${(1 - wave).toFixed(2)})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 指先が (0,0)。人さし指と握った手を 1 つの輪郭で描く
+    ctx.translate(x, y + 14 + bob);
+    ctx.beginPath();
+    ctx.roundRect(-6, 0, 12, 30, 6);
+    ctx.roundRect(-13, 20, 28, 24, 9);
+    ctx.strokeStyle = '#0d2842';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+
   private drawBanner(text: string): void {
     const ctx = this.renderer.context;
     const { width, height } = this.renderer;
@@ -1348,7 +1412,7 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
     ctx.fillRect(0, bannerY, width, 44);
     ctx.fillStyle = '#ffbb33';
-    ctx.font = `bold 13px ${FONT}`;
+    ctx.font = `bold 18px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, width / 2, bannerY + 22);

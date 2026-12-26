@@ -20,7 +20,7 @@ function play(
   { dashEvery, maxAllies }: Style,
 ): 'clear' | 'gameOver' {
   const input = createFakeCanvas();
-  const game = new Game(input.canvas, stage);
+  const game = new Game(input.canvas, stage, { tutorial: false });
   const run = (sec: number) => {
     for (let i = 0; i < Math.round(sec * 60); i++) game.update(1 / 60);
   };

@@ -16,6 +16,7 @@ import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
 import { ScoreManager } from './ScoreManager.ts';
 import { getSilhouette } from './silhouette.ts';
+import { Tutorial } from './Tutorial.ts';
 import { decideTap } from './tapAction.ts';
 import { WaveManager } from './WaveManager.ts';
 
@@ -34,6 +35,8 @@ const CORAL_DAMAGE_PER_SECOND = 30;
 const NOTICE_DURATION = 1.5;
 // 「つぎへ」の二度押しで次のウェーブが始まらないように、▶ を待たせる秒数
 const START_DELAY = 0.5;
+// サメがここまで下りてきたら「見えた」とみなし、突進の案内を出す
+const SHARK_IN_VIEW_Y = 175;
 const COOLDOWN_FLASH_DURATION = 0.3;
 // 影絵を出す（＝置ける）カジキとの距離
 const NEAR_SPOT_DIST = 75;
@@ -75,6 +78,8 @@ export interface GameSnapshot {
   corals: number;
   dashing: boolean;
   notice: string | null;
+  /** 画面に出している案内 */
+  guide: string | null;
   /** 影絵を出している置き場所 */
   nearSpot: { col: number; row: number } | null;
   player: { x: number; y: number };
@@ -127,6 +132,7 @@ export class Game {
   private cooldownFlashTimer = 0;
   private startDelay = 0;
   private readonly hasNextStage: boolean;
+  private readonly tutorial: Tutorial;
 
   private damageFlashTimer = 0;
 
@@ -142,10 +148,14 @@ export class Game {
   constructor(
     canvas: HTMLCanvasElement,
     stage: StageDef,
-    { hasNextStage = false }: { hasNextStage?: boolean } = {},
+    {
+      hasNextStage = false,
+      tutorial = true,
+    }: { hasNextStage?: boolean; tutorial?: boolean } = {},
   ) {
     this.stage = stage;
     this.hasNextStage = hasNextStage;
+    this.tutorial = new Tutorial(tutorial ? stage.tutorial : []);
     this.renderer = new Renderer(canvas);
     this.mapGrid = new MapGrid(stage.map);
     this.resetEggs();
@@ -205,6 +215,7 @@ export class Game {
     this.noticeTimer = 0;
     this.cooldownFlashTimer = 0;
     this.startDelay = 0;
+    this.tutorial.restart();
     this.lastWaveScoreDetails = null;
 
     this.enemies = [];
@@ -243,7 +254,9 @@ export class Game {
       return;
     }
 
-    if (this.canStartWave) this.waveManager.startWave();
+    if (!this.canStartWave) return;
+    this.waveManager.startWave();
+    this.tutorial.onWaveStart();
   }
 
   /** ▶ を少しの間押せなくする（「つぎへ」の直後） */
@@ -253,7 +266,12 @@ export class Game {
 
   /** ▶ を押せるか */
   get canStartWave(): boolean {
-    return this.phase === 'build' && !this._isPaused && this.startDelay <= 0;
+    return (
+      this.phase === 'build' &&
+      !this._isPaused &&
+      this.startDelay <= 0 &&
+      !this.tutorial.blocksStart
+    );
   }
 
   get phase(): GamePhase {
@@ -276,6 +294,7 @@ export class Game {
       corals: this.corals.length,
       dashing: this.isPlayerAttacking,
       notice: this.notice,
+      guide: this.tutorial.current?.text ?? null,
       nearSpot: near && { col: near.col, row: near.row },
       player: point(this.player.pos),
       enemies: this.enemies.map((e) => point(e.pos)),
@@ -332,9 +351,23 @@ export class Game {
   // ── Update ─────────────────────────────────────────────────────────────────
 
   update(deltaTime: number): void {
+    this.tutorial.observe({
+      phase: this.phase,
+      nearSpot: this.findNearSpot(),
+      sharkInView: this.enemies.some(
+        (e) => e.isActive && !e.isDying && e.pos.y >= SHARK_IN_VIEW_Y,
+      ),
+    });
+
     // 0. 孵った卵から仲間を出す
     for (const spot of this.hatchery.update(deltaTime)) this.spawnAlly(spot);
     this.updateTimers(deltaTime);
+
+    // 突進の案内の間は、サメも仲間も止めて、頼んだ操作を待つ
+    if (this.tutorial.freezesWorld) {
+      this.player.update(deltaTime);
+      return;
+    }
 
     // 1. ウェーブマネージャ更新（スポーン発生）
     this.waveManager.update(deltaTime, this.enemies.length);
@@ -676,6 +709,8 @@ export class Game {
       nearSpot: this.findNearSpot(),
       crackedEggs: this.crackedEggs,
     });
+    if (!this.tutorial.allows(action)) return false;
+    this.tutorial.onAction(action);
 
     switch (action.type) {
       case 'dash':
@@ -706,6 +741,7 @@ export class Game {
 
   private handleDrag(point: Vector2D): void {
     if (this.eggPlacingPhase || this.isPlayerAttacking) return;
+    if (!this.tutorial.allows({ type: 'move' })) return;
     this.focusSpot = null;
     this.movePlayer(point);
   }

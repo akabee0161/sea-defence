@@ -61,6 +61,14 @@ export function validateStage(stage: StageDef): string[] {
     }
   }
 
+  for (const step of stage.tutorial) {
+    if (!('spot' in step)) continue;
+    const { col, row } = step.spot;
+    if (!seen.has(`${col},${row}`)) {
+      problems.push(`案内の場所 (${col},${row}) に置き場所がありません`);
+    }
+  }
+
   stage.waves.forEach((wave, i) => {
     for (const { spawnIdx } of wave.spawns) {
       if (!paths[spawnIdx]) {

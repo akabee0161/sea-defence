@@ -4,9 +4,9 @@ import { createFakeCanvas } from '../test/fakeCanvas.ts';
 import { Game } from './Game.ts';
 
 // タコの場所 (2,2) = (125,175)、最初のサメの出口 = (25,75)、2 つ目の卵の場所 = (375,675)
-const setup = (stage: StageDef = getStage(6)) => {
+const setup = (stage: StageDef = getStage(6), { tutorial = false } = {}) => {
   const input = createFakeCanvas();
-  const game = new Game(input.canvas, stage);
+  const game = new Game(input.canvas, stage, { tutorial });
   const run = (sec: number) => {
     for (let i = 0; i < Math.round(sec * 60); i++) game.update(1 / 60);
   };
@@ -272,5 +272,71 @@ describe('Game の操作', () => {
     const { game } = setup();
     game.togglePause();
     expect(game.canStartWave).toBe(false);
+  });
+  it('ステージ 1 を案内どおりに進められる', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    expect(game.snapshot().guide).toBe('しろい まるを タッチ！');
+    game.startNextWave();
+    tap(225, 575); // 頼んでいない場所
+    run(1);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'build',
+      hatching: 0,
+      player: { x: 200, y: 620 },
+    });
+    tap(175, 375);
+    run(1);
+    expect(game.snapshot().guide).toBe('かげを タッチ！');
+    tap(175, 375);
+    run(0.1);
+    expect(game.snapshot().guide).toBe('▶を おして はじめよう');
+    game.startNextWave();
+    run(3);
+    expect(game.snapshot().guide).toBe('サメを タッチ！');
+    const stopped = game.snapshot().enemies;
+    run(5);
+    // サメは止まったまま、増えない
+    expect(game.snapshot().enemies).toEqual(stopped);
+    tap(stopped[0].x, stopped[0].y);
+    expect(game.snapshot()).toMatchObject({ guide: null, dashing: true });
+    run(1);
+    expect(game.snapshot().enemies).not.toEqual(stopped);
+  });
+  it('サメが止まっている間にやり直すと、案内の最初から始まる', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    tap(175, 375);
+    run(1);
+    tap(175, 375);
+    run(0.1);
+    game.startNextWave();
+    run(3);
+    game.togglePause();
+    game.togglePause();
+    game.restart();
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'build',
+      guide: 'しろい まるを タッチ！',
+      towers: 0,
+    });
+  });
+  it('案内より先に突進しても、サメは止まったままにならない', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    tap(175, 375);
+    run(1);
+    tap(175, 375);
+    run(0.1);
+    game.startNextWave();
+    run(1 / 60);
+    const [first] = game.snapshot().enemies;
+    tap(first.x, first.y);
+    run(3);
+    expect(game.snapshot().guide).toBeNull();
+    const before = game.snapshot().enemies;
+    run(0.5);
+    expect(game.snapshot().enemies).not.toEqual(before);
   });
 });

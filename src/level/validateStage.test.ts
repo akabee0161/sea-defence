@@ -104,6 +104,14 @@ describe('validateStage', () => {
       '最初の卵の場所 9 がありません',
     );
   });
+  it('置き場所の無い所を指す案内を知らせる', () => {
+    const tutorial: StageDef['tutorial'] = [
+      { type: 'place', spot: { col: 0, row: 0 }, text: 'a' },
+    ];
+    expect(validateStage({ ...base, tutorial })).toContain(
+      '案内の場所 (0,0) に置き場所がありません',
+    );
+  });
   it('無いステージは分かる言葉で失敗する', () => {
     expect(() => getStage(99)).toThrow('ステージ 99 がありません');
   });

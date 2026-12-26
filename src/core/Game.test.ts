@@ -10,13 +10,47 @@ const setup = (stage: StageDef = getStage(6)) => {
   const run = (sec: number) => {
     for (let i = 0; i < Math.round(sec * 60); i++) game.update(1 / 60);
   };
-  return { game, run, ...input };
+  /** 置き場所へ近づく（影絵が出る） */
+  const approach = (x: number, y: number) => {
+    input.tap(x, y);
+    run(1);
+  };
+  return { game, run, approach, ...input };
 };
 const emptyWave = { timeBonusTargetSec: 1, spawns: [] };
 
 describe('Game の操作', () => {
-  it('離れた場所でもタップで置け、1 秒後に仲間が生まれる', () => {
-    const { game, run, tap } = setup();
+  it('遠い置き場所のタップは、置かずに近づいて影絵を出す', () => {
+    const { game, approach } = setup();
+    approach(125, 175);
+    const { player, ...rest } = game.snapshot();
+    expect(rest).toMatchObject({
+      crackedEggs: 3,
+      hatching: 0,
+      nearSpot: { col: 2, row: 2 },
+    });
+    // 影絵に重ならない所で止まる
+    expect(Math.hypot(player.x - 125, player.y - 175)).toBeCloseTo(45, 0);
+  });
+  it('置き場所が隣り合っていても、タップした方の影絵が出る', () => {
+    for (const [col, row] of [
+      [1, 10],
+      [1, 11],
+      [2, 11],
+    ]) {
+      const { game, approach } = setup();
+      approach(col * 50 + 25, row * 50 + 75);
+      expect(game.snapshot().nearSpot).toEqual({ col, row });
+    }
+  });
+  it('そばに置き場所が無ければ影絵は出ない', () => {
+    const { game, approach } = setup();
+    approach(75, 75);
+    expect(game.snapshot().nearSpot).toBeNull();
+  });
+  it('影絵をタップすると置け、1 秒後に仲間が生まれる', () => {
+    const { game, run, tap, approach } = setup();
+    approach(125, 175);
     tap(125, 175);
     expect(game.snapshot()).toMatchObject({
       crackedEggs: 2,
@@ -27,16 +61,18 @@ describe('Game の操作', () => {
     expect(game.snapshot()).toMatchObject({ hatching: 0, towers: 1 });
   });
   it('連打しても卵は 1 個だけ減る', () => {
-    const { game, tap } = setup();
+    const { game, tap, approach } = setup();
+    approach(125, 175);
     tap(125, 175);
     tap(125, 175);
     expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 1 });
   });
   it('卵が無いと知らせ、1.5 秒で消える', () => {
-    const { game, run, tap } = setup({
+    const { game, run, tap, approach } = setup({
       ...getStage(6),
       initialCrackedEggs: 0,
     });
+    approach(125, 175);
     tap(125, 175);
     expect(game.snapshot()).toMatchObject({
       hatching: 0,
@@ -46,16 +82,18 @@ describe('Game の操作', () => {
     expect(game.snapshot().notice).toBeNull();
   });
   it('一時停止中のタップは何もしない', () => {
-    const { game, tap } = setup();
+    const { game, tap, approach } = setup();
+    approach(125, 175);
     game.togglePause();
     tap(125, 175);
     expect(game.snapshot()).toMatchObject({ crackedEggs: 3, hatching: 0 });
   });
   it('ウェーブ終了画面のタップは何もしない', () => {
-    const { game, run, tap } = setup({
+    const { game, run, tap, approach } = setup({
       ...getStage(6),
       waves: [emptyWave, emptyWave],
     });
+    approach(125, 175);
     game.startNextWave();
     run(0.1);
     expect(game.snapshot().phase).toBe('waveClear');
@@ -67,7 +105,8 @@ describe('Game の操作', () => {
     });
   });
   it('ゲームオーバー中のタップは何もしない', () => {
-    const { game, run, tap } = setup();
+    const { game, run, tap, approach } = setup();
+    approach(125, 175);
     game.startNextWave();
     run(30);
     expect(game.snapshot().phase).toBe('gameOver');
@@ -75,7 +114,8 @@ describe('Game の操作', () => {
     expect(game.snapshot().hatching).toBe(0);
   });
   it('孵る途中でやり直すと、後から仲間が出てこない', () => {
-    const { game, run, tap } = setup();
+    const { game, run, tap, approach } = setup();
+    approach(125, 175);
     tap(125, 175);
     game.restart();
     run(2);
@@ -84,6 +124,7 @@ describe('Game の操作', () => {
       hatching: 0,
       towers: 0,
     });
+    approach(125, 175);
     tap(125, 175);
     expect(game.snapshot().hatching).toBe(1);
   });
@@ -164,14 +205,20 @@ describe('Game の操作', () => {
     expect(game.snapshot().player).toEqual(before);
   });
   it('サンゴとカニも孵る', () => {
-    const { game, run, tap } = setup();
+    const { game, run, tap, approach } = setup();
+    approach(25, 175);
     tap(25, 175);
+    approach(125, 275);
     tap(125, 275);
     run(1.1);
     expect(game.snapshot()).toMatchObject({ corals: 1, towers: 1 });
   });
   it('全部のウェーブをクリアした後のタップは何もしない', () => {
-    const { game, run, tap } = setup({ ...getStage(6), waves: [emptyWave] });
+    const { game, run, tap, approach } = setup({
+      ...getStage(6),
+      waves: [emptyWave],
+    });
+    approach(125, 175);
     game.startNextWave();
     run(0.1);
     expect(game.snapshot().phase).toBe('clear');
@@ -183,10 +230,11 @@ describe('Game の操作', () => {
     });
   });
   it('孵る途中でウェーブが終わっても、次の場面で孵る', () => {
-    const { game, run, tap } = setup({
+    const { game, run, tap, approach } = setup({
       ...getStage(6),
       waves: [emptyWave, emptyWave],
     });
+    approach(125, 175);
     game.startNextWave();
     tap(125, 175);
     run(0.1);

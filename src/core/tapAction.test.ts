@@ -20,6 +20,7 @@ const ctx = (
   enemies: [],
   canDash: true,
   freeSpot: null,
+  nearSpot: spot,
   crackedEggs: 1,
   ...over,
 });
@@ -65,6 +66,13 @@ describe('decideTap', () => {
     expect(decideTap(p, ctx({ freeSpot: spot, crackedEggs: 0 }))).toEqual({
       type: 'noEggs',
     });
+  });
+  it('影絵の出ていない置き場所には、置かずに近づく', () => {
+    for (const crackedEggs of [0, 1]) {
+      expect(
+        decideTap(p, ctx({ freeSpot: spot, nearSpot: null, crackedEggs })),
+      ).toEqual({ type: 'approach', spot });
+    }
   });
   it('何も無ければ移動', () => {
     expect(decideTap(p, ctx())).toEqual({ type: 'move' });

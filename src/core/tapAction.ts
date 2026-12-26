@@ -16,6 +16,8 @@ export interface TapContext<E extends TapEnemy> {
   canDash: boolean;
   /** タップしたマスの、空いている置き場所 */
   freeSpot: PlacementSpot | null;
+  /** 影絵を出している、カジキのそばの置き場所 */
+  nearSpot: PlacementSpot | null;
   crackedEggs: number;
 }
 
@@ -23,6 +25,7 @@ export type TapAction<E> =
   | { type: 'dash'; enemy: E }
   | { type: 'dashNotReady' }
   | { type: 'place'; spot: PlacementSpot }
+  | { type: 'approach'; spot: PlacementSpot }
   | { type: 'noEggs' }
   | { type: 'move' };
 
@@ -51,6 +54,10 @@ export function decideTap<E extends TapEnemy>(
       : { type: 'dashNotReady' };
   }
   if (ctx.freeSpot) {
+    // 何が置けるか見えていない場所には、置かずに近づく
+    if (ctx.freeSpot !== ctx.nearSpot) {
+      return { type: 'approach', spot: ctx.freeSpot };
+    }
     return ctx.crackedEggs >= 1
       ? { type: 'place', spot: ctx.freeSpot }
       : { type: 'noEggs' };

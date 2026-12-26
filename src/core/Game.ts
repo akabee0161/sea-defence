@@ -33,6 +33,10 @@ const CORAL_BLOCK_RADIUS = 28;
 const CORAL_DAMAGE_PER_SECOND = 30;
 const NOTICE_DURATION = 1.5;
 const COOLDOWN_FLASH_DURATION = 0.3;
+// 影絵を出す（＝置ける）カジキとの距離
+const NEAR_SPOT_DIST = 75;
+// 置き場所へ近づくとき、影絵に重ならないように手前で止まる距離
+const APPROACH_STOP_DIST = 45;
 // カジキを動かせる範囲（画面の端と上の表示に隠れないように）
 const PLAYER_MIN_X = 20;
 const PLAYER_MAX_X = 380;
@@ -69,6 +73,8 @@ export interface GameSnapshot {
   corals: number;
   dashing: boolean;
   notice: string | null;
+  /** 影絵を出している置き場所 */
+  nearSpot: { col: number; row: number } | null;
   player: { x: number; y: number };
   enemies: { x: number; y: number }[];
 }
@@ -113,6 +119,8 @@ export class Game {
 
   private readonly hatchery = new Hatchery();
   private notice: string | null = null;
+  /** タップで選んだ置き場所。そばにいる間は、一番近い場所より優先する */
+  private focusSpot: PlacementSpot | null = null;
   private noticeTimer = 0;
   private cooldownFlashTimer = 0;
 
@@ -183,6 +191,7 @@ export class Game {
     this.accumulated = 0;
     this.damageFlashTimer = 0;
     this.hatchery.clear();
+    this.focusSpot = null;
     this.notice = null;
     this.noticeTimer = 0;
     this.cooldownFlashTimer = 0;
@@ -236,6 +245,7 @@ export class Game {
 
   /** 今の状態の写し（テスト用） */
   snapshot(): GameSnapshot {
+    const near = this.findNearSpot();
     const point = ({ x, y }: Vector2D) => ({ x, y });
     return {
       phase: this.phase,
@@ -245,6 +255,7 @@ export class Game {
       corals: this.corals.length,
       dashing: this.isPlayerAttacking,
       notice: this.notice,
+      nearSpot: near && { col: near.col, row: near.row },
       player: point(this.player.pos),
       enemies: this.enemies.map((e) => point(e.pos)),
     };
@@ -641,6 +652,7 @@ export class Game {
       enemies: this.enemies,
       canDash: !this.isPlayerAttacking && this.attackCooldown <= 0,
       freeSpot: spot && !this.occupiedSpots.has(`${col},${row}`) ? spot : null,
+      nearSpot: this.findNearSpot(),
       crackedEggs: this.crackedEggs,
     });
 
@@ -656,12 +668,16 @@ export class Game {
         this.occupiedSpots.add(`${col},${row}`);
         this.hatchery.add(action.spot);
         return false;
+      case 'approach':
+        if (!this.isPlayerAttacking) this.approachSpot(action.spot);
+        return false;
       case 'noEggs':
         this.notice = 'たまごが たりないよ';
         this.noticeTimer = NOTICE_DURATION;
         return false;
       case 'move':
         if (this.isPlayerAttacking) return false;
+        this.focusSpot = null;
         this.movePlayer(point);
         return true;
     }
@@ -669,7 +685,34 @@ export class Game {
 
   private handleDrag(point: Vector2D): void {
     if (this.eggPlacingPhase || this.isPlayerAttacking) return;
+    this.focusSpot = null;
     this.movePlayer(point);
+  }
+
+  /** カジキのそばの、空いている置き場所。影絵を出し、タップで置けるのはここだけ */
+  private findNearSpot(): PlacementSpot | null {
+    let nearest: PlacementSpot | null = null;
+    let nearestDist = NEAR_SPOT_DIST;
+    for (const spot of this.mapGrid.allSpots) {
+      if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
+      const center = this.mapGrid.spotCenter(spot.col, spot.row);
+      const dist = this.player.pos.distanceTo(center);
+      if (dist >= NEAR_SPOT_DIST) continue;
+      if (spot === this.focusSpot) return spot;
+      if (dist < nearestDist) {
+        nearest = spot;
+        nearestDist = dist;
+      }
+    }
+    return nearest;
+  }
+
+  private approachSpot(spot: PlacementSpot): void {
+    this.focusSpot = spot;
+    const center = this.mapGrid.spotCenter(spot.col, spot.row);
+    const away = this.player.pos.subtract(center);
+    if (away.magnitude() <= APPROACH_STOP_DIST) return;
+    this.movePlayer(center.add(away.normalize().scale(APPROACH_STOP_DIST)));
   }
 
   private movePlayer({ x, y }: Vector2D): void {
@@ -732,7 +775,8 @@ export class Game {
       this.activeGoalIndices,
       this.goalEggs,
     );
-    this.drawSpots();
+    const nearSpot = this.eggPlacingPhase ? null : this.findNearSpot();
+    this.drawSpots(nearSpot);
 
     for (const coral of this.corals) coral.draw(this.renderer);
     for (const tower of this.towers) tower.draw(this.renderer);
@@ -751,6 +795,7 @@ export class Game {
 
     if (this.eggPlacingPhase) this.drawEggPlacingOverlay();
     this.drawSpawnPreview();
+    if (nearSpot) this.drawSpotSilhouette(nearSpot);
     this.drawHatchingEggs();
     if (this.notice !== null && !this.gameOver) this.drawBanner(this.notice);
 
@@ -777,22 +822,26 @@ export class Game {
 
   // ── Draw helpers ──────────────────────────────────────────────────────────
 
-  private drawSpots(): void {
-    const ctx = this.renderer.context;
-    // かえりかけの卵があるときは、影絵を約 2 秒周期で光らせる
-    const alpha =
-      this.crackedEggs >= 1
-        ? 0.5 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
-        : 0.2;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
+  private drawSpots(nearSpot: PlacementSpot | null): void {
     for (const spot of this.mapGrid.allSpots) {
+      if (spot === nearSpot) continue;
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
-      const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
-      const image = getSilhouette(spot.kind);
-      ctx.drawImage(image, x - image.width / 2, y - image.height / 2);
+      const center = this.mapGrid.spotCenter(spot.col, spot.row);
+      this.renderer.drawCircle(center, 5, 'rgba(255, 255, 255, 0.80)');
     }
+  }
+
+  private drawSpotSilhouette(spot: PlacementSpot): void {
+    const ctx = this.renderer.context;
+    const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
+    const image = getSilhouette(spot.kind);
+    ctx.save();
+    // かえりかけの卵があるときは、約 2 秒周期で光らせる
+    ctx.globalAlpha =
+      this.crackedEggs >= 1
+        ? 0.6 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
+        : 0.25;
+    ctx.drawImage(image, x - image.width / 2, y - image.height / 2);
     ctx.restore();
   }
 

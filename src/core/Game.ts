@@ -32,6 +32,8 @@ const ATTACK_HIT_DIST = 8;
 const CORAL_BLOCK_RADIUS = 28;
 const CORAL_DAMAGE_PER_SECOND = 30;
 const NOTICE_DURATION = 1.5;
+// 「つぎへ」の二度押しで次のウェーブが始まらないように、▶ を待たせる秒数
+const START_DELAY = 0.5;
 const COOLDOWN_FLASH_DURATION = 0.3;
 // 影絵を出す（＝置ける）カジキとの距離
 const NEAR_SPOT_DIST = 75;
@@ -123,6 +125,8 @@ export class Game {
   private focusSpot: PlacementSpot | null = null;
   private noticeTimer = 0;
   private cooldownFlashTimer = 0;
+  private startDelay = 0;
+  private readonly hasNextStage: boolean;
 
   private damageFlashTimer = 0;
 
@@ -135,8 +139,13 @@ export class Game {
   private rafId = 0;
   private running = false;
 
-  constructor(canvas: HTMLCanvasElement, stage: StageDef) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    stage: StageDef,
+    { hasNextStage = false }: { hasNextStage?: boolean } = {},
+  ) {
     this.stage = stage;
+    this.hasNextStage = hasNextStage;
     this.renderer = new Renderer(canvas);
     this.mapGrid = new MapGrid(stage.map);
     this.resetEggs();
@@ -195,6 +204,7 @@ export class Game {
     this.notice = null;
     this.noticeTimer = 0;
     this.cooldownFlashTimer = 0;
+    this.startDelay = 0;
     this.lastWaveScoreDetails = null;
 
     this.enemies = [];
@@ -229,10 +239,21 @@ export class Game {
       this.eggPlacingPhase = this.mapGrid.goalCols.some(
         (_, gi) => !this.activeGoalIndices.has(gi),
       );
+      this.holdStart();
       return;
     }
 
-    this.waveManager.startWave();
+    if (this.canStartWave) this.waveManager.startWave();
+  }
+
+  /** ▶ を少しの間押せなくする（「つぎへ」の直後） */
+  holdStart(): void {
+    this.startDelay = START_DELAY;
+  }
+
+  /** ▶ を押せるか */
+  get canStartWave(): boolean {
+    return this.phase === 'build' && !this._isPaused && this.startDelay <= 0;
   }
 
   get phase(): GamePhase {
@@ -728,6 +749,7 @@ export class Game {
       if (this.noticeTimer <= 0) this.notice = null;
     }
     this.cooldownFlashTimer = Math.max(0, this.cooldownFlashTimer - deltaTime);
+    this.startDelay = Math.max(0, this.startDelay - deltaTime);
   }
 
   private startAttack(target: Enemy): void {
@@ -1228,7 +1250,11 @@ export class Game {
 
     ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('↩ で もういちど', cx, cy + 152);
+    ctx.fillText(
+      this.hasNextStage ? '「つぎへ」で つぎの ステージ' : '↩ で もういちど',
+      cx,
+      cy + 152,
+    );
 
     ctx.textAlign = 'left';
   }

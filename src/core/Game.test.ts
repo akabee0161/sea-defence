@@ -243,4 +243,34 @@ describe('Game の操作', () => {
     run(1.1);
     expect(game.snapshot()).toMatchObject({ hatching: 0, towers: 1 });
   });
+  it('「つぎへ」を二度押ししても、次のウェーブは始まらない', () => {
+    const { game, run } = setup({
+      ...getStage(1),
+      waves: [emptyWave, emptyWave],
+    });
+    game.startNextWave();
+    run(0.1);
+    game.startNextWave();
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('build');
+    expect(game.canStartWave).toBe(false);
+    run(0.6);
+    expect(game.canStartWave).toBe(true);
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('wave');
+  });
+  it('次のステージへ進んだ直後は、▶ が少しの間押せない', () => {
+    const { game, run } = setup();
+    game.holdStart();
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('build');
+    run(0.6);
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('wave');
+  });
+  it('一時停止中は ▶ を押せない', () => {
+    const { game } = setup();
+    game.togglePause();
+    expect(game.canStartWave).toBe(false);
+  });
 });

@@ -95,7 +95,7 @@ export class Player extends GameObject {
     this.animTime += deltaTime * (4 + this.speedNorm * 10);
   }
 
-  drawCooldown(renderer: Renderer, progress: number): void {
+  drawCooldown(renderer: Renderer, progress: number, highlight = false): void {
     const ctx = renderer.context;
     const cx = this.position.x;
     const cy = this.position.y - COOLDOWN_GAUGE_OY;
@@ -109,8 +109,8 @@ export class Player extends GameObject {
       startAngle,
       startAngle + Math.PI * 2 * progress,
     );
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = highlight ? '#ffe066' : '#ffffff';
+    ctx.lineWidth = highlight ? 4 : 2;
     ctx.lineCap = 'round';
     ctx.stroke();
     ctx.restore();

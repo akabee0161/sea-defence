@@ -15,6 +15,7 @@ import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
 import { ScoreManager } from './ScoreManager.ts';
+import { getSilhouette } from './silhouette.ts';
 import { decideTap } from './tapAction.ts';
 import { WaveManager } from './WaveManager.ts';
 
@@ -43,6 +44,14 @@ const PARTICLES_KILL = 8;
 
 const COLOR_HIT = '#6c3483';
 const COLOR_KILL = '#4a235a';
+
+const FONT = '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif';
+
+// 出口に出す、次に来るサメの枠
+const SPAWN_PILL_W = 46;
+const SPAWN_PILL_Y = 52;
+const SPAWN_PILL_ROW_H = 18;
+const SPAWN_PILL_PAD = 2;
 
 export type GamePhase =
   | 'build'
@@ -741,10 +750,9 @@ export class Game {
     }
 
     if (this.eggPlacingPhase) this.drawEggPlacingOverlay();
-    this.drawSpawnMarkers();
-
-    this.drawSpawnProximityPreview();
+    this.drawSpawnPreview();
     this.drawHatchingEggs();
+    if (this.notice !== null && !this.gameOver) this.drawBanner(this.notice);
 
     if (this.damageFlashTimer > 0) this.drawDamageFlash();
 
@@ -770,12 +778,22 @@ export class Game {
   // ── Draw helpers ──────────────────────────────────────────────────────────
 
   private drawSpots(): void {
-    const r = this.renderer;
+    const ctx = this.renderer.context;
+    // かえりかけの卵があるときは、影絵を約 2 秒周期で光らせる
+    const alpha =
+      this.crackedEggs >= 1
+        ? 0.5 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
+        : 0.2;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
     for (const spot of this.mapGrid.allSpots) {
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
-      const center = this.mapGrid.spotCenter(spot.col, spot.row);
-      r.drawCircle(center, 5, 'rgba(255, 255, 255, 0.80)');
+      const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
+      const image = getSilhouette(spot.kind);
+      ctx.drawImage(image, x - image.width / 2, y - image.height / 2);
     }
+    ctx.restore();
   }
 
   private drawSpotEntity(spot: PlacementSpot): void {
@@ -903,7 +921,7 @@ export class Game {
       `×${this.crackedEggs}`,
       new Vector2D(31, 30),
       '#c8e88a',
-      'bold 15px monospace',
+      `bold 15px ${FONT}`,
     );
 
     this.drawMiniShark(ctx, 67, CY, 'small', 6);
@@ -911,15 +929,15 @@ export class Game {
       `${this.waveManager.currentWave}/${this.waveManager.totalWaves}`,
       new Vector2D(80, 30),
       '#7ec8e3',
-      'bold 15px monospace',
+      `bold 15px ${FONT}`,
     );
 
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
-    ctx.font = 'bold 13px monospace';
+    ctx.font = `bold 13px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`SCORE: ${this.scoreManager.total}`, r.width - 160, CY);
+    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 160, CY);
     ctx.restore();
   }
 
@@ -1063,10 +1081,10 @@ export class Game {
     r.context.fillStyle = 'rgba(0,0,0,0.35)';
     r.context.fillRect(0, 0, r.width, r.height);
 
-    r.context.font = 'bold 52px monospace';
+    r.context.font = `bold 52px ${FONT}`;
     r.context.fillStyle = 'rgba(255,255,255,0.85)';
     r.context.textAlign = 'center';
-    r.context.fillText('PAUSED', cx, cy + 18);
+    r.context.fillText('ひとやすみ', cx, cy + 18);
     r.context.textAlign = 'left';
   }
 
@@ -1079,44 +1097,44 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 50, 20, 0.84)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 52px monospace';
+    ctx.font = `bold 52px ${FONT}`;
     ctx.fillStyle = '#2ecc71';
     ctx.textAlign = 'center';
-    ctx.fillText('WAVE CLEAR!', cx, cy - 78);
+    ctx.fillText('まもりきった！', cx, cy - 78);
 
-    ctx.font = '18px monospace';
+    ctx.font = `18px ${FONT}`;
     ctx.fillStyle = '#5dade2';
-    ctx.fillText(`Wave ${this.waveManager.currentWave} Complete`, cx, cy - 48);
+    ctx.fillText(`${this.waveManager.currentWave} かいめ おわり`, cx, cy - 48);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
 
-      ctx.font = '13px monospace';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Wave Score ──', cx, cy - 18);
+      ctx.fillText('── とくてん ──', cx, cy - 18);
 
-      ctx.font = '15px monospace';
+      ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:       +${d.eggScore}`, cx, cy + 6);
-      ctx.fillText(`Time bonus: +${d.timeBonus}`, cx, cy + 26);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 6);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 26);
 
-      ctx.font = '13px monospace';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('────────────────────', cx, cy + 62);
 
-      ctx.font = 'bold 16px monospace';
+      ctx.font = `bold 16px ${FONT}`;
       ctx.fillStyle = '#f1c40f';
-      ctx.fillText(`Wave Total: +${d.total}`, cx, cy + 82);
+      ctx.fillText(`ごうけい +${d.total}`, cx, cy + 82);
 
-      this.drawHudCrackedEggIcon(ctx, cx - 52, cy + 106, 8);
-      ctx.font = '15px monospace';
+      this.drawHudCrackedEggIcon(ctx, cx - 66, cy + 106, 8);
+      ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`+${d.crackedEggsEarned}  GET!`, cx + 8, cy + 106);
+      ctx.fillText(`+${d.crackedEggsEarned} もらったよ！`, cx + 8, cy + 106);
     }
 
-    ctx.font = '12px monospace';
+    ctx.font = `12px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.42)';
-    ctx.fillText('Tap NEXT WAVE to continue', cx, cy + 136);
+    ctx.fillText('「つぎへ」を おしてね', cx, cy + 136);
 
     ctx.textAlign = 'left';
   }
@@ -1130,88 +1148,43 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 40, 80, 0.80)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 72px monospace';
+    ctx.font = `bold 72px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
     ctx.textAlign = 'center';
-    ctx.fillText('CLEAR!', cx, cy - 65);
+    ctx.fillText('クリア！', cx, cy - 65);
 
-    ctx.font = '22px monospace';
+    ctx.font = `22px ${FONT}`;
     ctx.fillStyle = '#5dade2';
-    ctx.fillText('All sharks defeated!', cx, cy - 20);
+    ctx.fillText('たまごを まもりきったよ！', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Last Wave Score ──', cx, cy + 15);
+      ctx.fillText('── とくてん ──', cx, cy + 15);
 
-      ctx.font = '16px monospace';
+      ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:        +${d.eggScore}`, cx, cy + 40);
-      ctx.fillText(`Time bonus:  +${d.timeBonus}`, cx, cy + 62);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
-    ctx.font = 'bold 20px monospace';
+    ctx.font = `bold 20px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`FINAL SCORE: ${this.scoreManager.total}`, cx, cy + 122);
+    ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
-    ctx.font = '14px monospace';
+    ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('Tap ↩ Restart to play again', cx, cy + 152);
+    ctx.fillText('↩ で もういちど', cx, cy + 152);
 
     ctx.textAlign = 'left';
   }
 
-  private drawSpawnMarkers(): void {
-    if (!this.waveManager.isInterWave) return;
-    if (
-      this.eggPlacingPhase ||
-      this.waveClearPhase ||
-      this.gameOver ||
-      this.waveManager.isGameClear
-    )
-      return;
-    if (this.waveManager.nextWaveEnemies.length === 0) return;
-
-    const ctx = this.renderer.context;
-    const cells = this.mapGrid.spawnCells;
-    const pulse = 0.55 + 0.45 * Math.sin(Date.now() / 320);
-
-    for (let i = 0; i < cells.length; i++) {
-      if (this.waveManager.nextWaveEnemiesBySpawn(i).length === 0) continue;
-      const { x, y } = this.mapGrid.tileCenter(cells[i].col, cells[i].row);
-      const r = 13;
-
-      ctx.save();
-      ctx.globalAlpha = 0.55 + 0.35 * pulse;
-
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.87, y + r * 0.5);
-      ctx.lineTo(x - r * 0.87, y + r * 0.5);
-      ctx.closePath();
-      ctx.fillStyle = '#e74c3c';
-      ctx.fill();
-      ctx.strokeStyle = '#922b21';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `bold ${r}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('!', x, y + r * 0.1);
-
-      ctx.restore();
-    }
-  }
-
-  private drawSpawnProximityPreview(): void {
+  private drawSpawnPreview(): void {
     if (!this.waveManager.isInterWave) return;
     if (
       this.eggPlacingPhase ||
@@ -1231,62 +1204,43 @@ export class Game {
     if (enemies.length === 0) return;
 
     const ctx = this.renderer.context;
-    const center = this.mapGrid.tileCenter(cell.col, cell.row);
-
-    const ROW_H = 22;
-    const PAD_X = 12;
-    const PAD_Y = 8;
-    const SHARK_R = 7;
-    const TEXT_GAP = 4;
-
-    const rowWidth = () => SHARK_R * 2 + TEXT_GAP + 18;
-    const pillW = Math.max(...enemies.map(() => rowWidth())) + PAD_X * 2 + 8;
-    const pillH = enemies.length * ROW_H + PAD_Y * 2;
-    const pillX = center.x - pillW / 2;
-    const pillY = center.y + TILE_SIZE * 0.5 + 4;
-    const pillR = 8;
+    const { x } = this.mapGrid.tileCenter(cell.col, cell.row);
+    const pillX = x - SPAWN_PILL_W / 2;
+    const pillH = enemies.length * SPAWN_PILL_ROW_H + SPAWN_PILL_PAD * 2;
 
     ctx.save();
-    ctx.globalAlpha = 0.88;
-
     ctx.beginPath();
-    ctx.moveTo(pillX + pillR, pillY);
-    ctx.lineTo(pillX + pillW - pillR, pillY);
-    ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR);
-    ctx.lineTo(pillX + pillW, pillY + pillH - pillR);
-    ctx.quadraticCurveTo(
-      pillX + pillW,
-      pillY + pillH,
-      pillX + pillW - pillR,
-      pillY + pillH,
-    );
-    ctx.lineTo(pillX + pillR, pillY + pillH);
-    ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR);
-    ctx.lineTo(pillX, pillY + pillR);
-    ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY);
-    ctx.closePath();
+    ctx.roundRect(pillX, SPAWN_PILL_Y, SPAWN_PILL_W, pillH, 8);
     ctx.fillStyle = 'rgba(10, 20, 50, 0.82)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(231, 76, 60, 0.60)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    for (let idx = 0; idx < enemies.length; idx++) {
-      const { kind, count } = enemies[idx];
-      const rowY = pillY + PAD_Y + idx * ROW_H + ROW_H / 2;
-      const sharkX = pillX + PAD_X + SHARK_R;
-      ctx.globalAlpha = 1;
-      this.drawMiniShark(ctx, sharkX, rowY, kind, SHARK_R);
-
-      const tw = count >= 10 ? 22 : 16;
-      const textX = sharkX + SHARK_R + TEXT_GAP + tw / 2 + 4;
+    ctx.font = `bold 11px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    enemies.forEach(({ kind, count }, i) => {
+      const rowY = SPAWN_PILL_Y + SPAWN_PILL_PAD + (i + 0.5) * SPAWN_PILL_ROW_H;
+      this.drawMiniShark(ctx, pillX + 12, rowY, kind, 5);
       ctx.fillStyle = '#eeeeee';
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`×${count}`, textX, rowY);
-    }
+      ctx.fillText(`×${count}`, pillX + 32, rowY);
+    });
+    ctx.restore();
+  }
 
+  private drawBanner(text: string): void {
+    const ctx = this.renderer.context;
+    const { width, height } = this.renderer;
+    const bannerY = height - 94;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
+    ctx.fillRect(0, bannerY, width, 44);
+    ctx.fillStyle = '#ffbb33';
+    ctx.font = `bold 13px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, width / 2, bannerY + 22);
     ctx.restore();
   }
 
@@ -1317,24 +1271,14 @@ export class Game {
 
       ctx.save();
       ctx.fillStyle = `rgba(255, 220, 100, ${pulse.toFixed(2)})`;
-      ctx.font = 'bold 10px monospace';
+      ctx.font = `bold 10px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('TAP', x, y);
+      ctx.fillText('ここ', x, y);
       ctx.restore();
     }
 
-    const r = this.renderer;
-    const bannerY = r.height - 94;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
-    ctx.fillRect(0, bannerY, r.width, 44);
-    ctx.fillStyle = '#ffbb33';
-    ctx.font = 'bold 13px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('次の卵の場所を選んでください', r.width / 2, bannerY + 22);
-    ctx.restore();
+    this.drawBanner('つぎの たまごは どこに おく？');
   }
 
   private drawGameOver(): void {
@@ -1346,42 +1290,38 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 64px monospace';
+    ctx.font = `bold 64px ${FONT}`;
     ctx.fillStyle = '#e74c3c';
     ctx.textAlign = 'center';
-    ctx.fillText('GAME OVER', cx, cy - 65);
+    ctx.fillText('ざんねん…', cx, cy - 65);
 
-    ctx.font = '20px monospace';
+    ctx.font = `20px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillText(
-      `Wave ${this.waveManager.currentWave} / ${this.waveManager.totalWaves}   Towers: ${this.towers.length}`,
-      cx,
-      cy - 20,
-    );
+    ctx.fillText('たまごが なくなっちゃった', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Last Wave Score ──', cx, cy + 15);
+      ctx.fillText('── とくてん ──', cx, cy + 15);
 
-      ctx.font = '16px monospace';
+      ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:        +${d.eggScore}`, cx, cy + 40);
-      ctx.fillText(`Time bonus:  +${d.timeBonus}`, cx, cy + 62);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
-    ctx.font = 'bold 18px monospace';
+    ctx.font = `bold 18px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`FINAL SCORE: ${this.scoreManager.total}`, cx, cy + 122);
+    ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
-    ctx.font = '14px monospace';
+    ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('Tap ↩ Restart to play again', cx, cy + 152);
+    ctx.fillText('↩ で もういちど', cx, cy + 152);
 
     ctx.textAlign = 'left';
   }

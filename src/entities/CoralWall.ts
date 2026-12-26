@@ -16,6 +16,8 @@ export class CoralWall extends GameObject {
   private hp: number = CORAL_MAX_HP;
   private readonly maxHp: number = CORAL_MAX_HP;
   private broken = false;
+  /** 影絵では false にする */
+  showHpBar = true;
 
   constructor(col: number, row: number) {
     super(
@@ -68,7 +70,7 @@ export class CoralWall extends GameObject {
     this.drawPolyps(ctx, cx, baseY, ratio);
     if (ratio < 0.25) this.drawCracks(ctx, cx, baseY);
     this.drawRockBase(ctx, cx, baseY);
-    this.drawHpBar(renderer, cx, cy, ratio);
+    if (this.showHpBar) this.drawHpBar(renderer, cx, cy, ratio);
   }
 
   private drawBranches(

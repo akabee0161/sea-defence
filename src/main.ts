@@ -48,7 +48,7 @@ btnRestart?.addEventListener('click', () => {
 function syncUI(): void {
   if (btnStartWave) {
     if (game.isWaveClear) {
-      btnStartWave.textContent = 'NEXT WAVE';
+      btnStartWave.textContent = 'つぎへ';
       btnStartWave.disabled = false;
       btnStartWave.classList.add('next-wave');
     } else {

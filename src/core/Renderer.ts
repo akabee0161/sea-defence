@@ -82,7 +82,7 @@ export class Renderer {
     text: string,
     pos: Vector2D,
     color = '#ffffff',
-    font = '14px monospace',
+    font = '14px sans-serif',
   ): void {
     this.ctx.fillStyle = color;
     this.ctx.font = font;

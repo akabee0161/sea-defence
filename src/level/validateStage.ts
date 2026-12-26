@@ -13,7 +13,8 @@ const isInGrid = (col: number, row: number): boolean =>
 
 /** ステージのデータの問題を一覧で返す。空なら正しい。 */
 export function validateStage(stage: StageDef): string[] {
-  const { paths, goalCols, goalRow, placementSpots } = stage.map;
+  const { paths, goalCols, goalRow, initialGoalIdx, placementSpots } =
+    stage.map;
 
   const cells: (readonly [number, number])[] = [
     ...paths.flat(),
@@ -28,6 +29,9 @@ export function validateStage(stage: StageDef): string[] {
   const problems: string[] = [];
   if (paths.length !== goalCols.length) {
     problems.push('道の数と卵の場所の数が違います');
+  }
+  if (goalCols[initialGoalIdx] === undefined) {
+    problems.push(`最初の卵の場所 ${initialGoalIdx} がありません`);
   }
   paths.forEach((path, i) => {
     const slanted = path.some(

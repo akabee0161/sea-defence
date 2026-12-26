@@ -102,17 +102,6 @@ export class WaveManager {
     return this.phase === 'clear';
   }
 
-  /** Aggregated enemy composition of the upcoming wave (empty if no more waves). */
-  get nextWaveEnemies(): { kind: EnemyKind; count: number }[] {
-    const next = this.waveNumber + 1;
-    if (next > this.waves.length) return [];
-    const counts = new Map<EnemyKind, number>();
-    for (const s of this.waves[next - 1].spawns) {
-      counts.set(s.enemyId, (counts.get(s.enemyId) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([kind, count]) => ({ kind, count }));
-  }
-
   /** Per-spawn-cell enemy composition of the upcoming wave. */
   nextWaveEnemiesBySpawn(
     spawnIdx: number,

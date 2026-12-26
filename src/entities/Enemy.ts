@@ -24,7 +24,7 @@ export class Enemy extends GameObject {
   private readonly finColor: string;
   isAtGoal = false; // true when shark has reached goal, eating eggs
   eatingTimer = 0; // seconds until next egg consumed; managed by Game
-  currentGoalIdx: number; // index into GOAL_COLS; managed by Game
+  currentGoalIdx: number; // index into MapDef.goalCols; managed by Game
   private facingAngle = 0; // radians; 0 = facing right (+x)
   private speedMultiplier = 1.0; // 1.0 = normal, < 1 = slowed by coral
   private dying = false;

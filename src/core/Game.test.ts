@@ -138,4 +138,61 @@ describe('Game の操作', () => {
     tap(375, 675);
     expect(game.snapshot().phase).toBe('build');
   });
+  it('2 本目の指で海を押して離しても、1 本目のドラッグは続く', () => {
+    const { game, run, press, drag, release } = setup();
+    press(100, 400);
+    press(300, 400, 2);
+    release(2);
+    drag(100, 300);
+    run(2);
+    expect(game.snapshot().player.x).toBeCloseTo(100, 0);
+    expect(game.snapshot().player.y).toBeCloseTo(300, 0);
+  });
+  it('待ち時間中にサメを押しても、突進も移動もしない', () => {
+    const { game, run, tap } = setup();
+    game.startNextWave();
+    run(1 / 60);
+    const first = game.snapshot().enemies[0];
+    tap(first.x, first.y);
+    run(1);
+    expect(game.snapshot().dashing).toBe(false);
+    const before = game.snapshot().player;
+    const { x, y } = game.snapshot().enemies[0];
+    tap(x, y);
+    run(0.2);
+    expect(game.snapshot().dashing).toBe(false);
+    expect(game.snapshot().player).toEqual(before);
+  });
+  it('サンゴとカニも孵る', () => {
+    const { game, run, tap } = setup();
+    tap(25, 175);
+    tap(125, 275);
+    run(1.1);
+    expect(game.snapshot()).toMatchObject({ corals: 1, towers: 1 });
+  });
+  it('全部のウェーブをクリアした後のタップは何もしない', () => {
+    const { game, run, tap } = setup({ ...getStage(6), waves: [emptyWave] });
+    game.startNextWave();
+    run(0.1);
+    expect(game.snapshot().phase).toBe('clear');
+    const before = game.snapshot().crackedEggs;
+    tap(125, 175);
+    expect(game.snapshot()).toMatchObject({
+      crackedEggs: before,
+      hatching: 0,
+    });
+  });
+  it('孵る途中でウェーブが終わっても、次の場面で孵る', () => {
+    const { game, run, tap } = setup({
+      ...getStage(6),
+      waves: [emptyWave, emptyWave],
+    });
+    game.startNextWave();
+    tap(125, 175);
+    run(0.1);
+    game.startNextWave();
+    tap(375, 675);
+    run(1.1);
+    expect(game.snapshot()).toMatchObject({ hatching: 0, towers: 1 });
+  });
 });

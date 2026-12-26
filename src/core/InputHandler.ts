@@ -69,6 +69,8 @@ export class InputHandler {
   private onDown = (e: PointerEvent): void => {
     if (!this.cb.acceptsInput()) return;
     if (!this.cb.onTap(this.pointerToCanvas(e))) return;
+    // ドラッグ中の 2 本目の指には、ドラッグを渡さない（1 本目の指なら置き換える）
+    if (this.dragPointerId !== null && !e.isPrimary) return;
     this.dragPointerId = e.pointerId;
     this.canvas.setPointerCapture?.(e.pointerId);
   };

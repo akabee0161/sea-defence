@@ -72,6 +72,11 @@ describe('validateStage', () => {
       ),
     ).toEqual(['(8,2) が画面の外です']);
   });
+  it('無い最初の卵の場所を知らせる', () => {
+    expect(validateStage(withMap({ initialGoalIdx: 9 }))).toContain(
+      '最初の卵の場所 9 がありません',
+    );
+  });
   it('無いステージは分かる言葉で失敗する', () => {
     expect(() => getStage(99)).toThrow('ステージ 99 がありません');
   });

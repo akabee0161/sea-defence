@@ -5,6 +5,7 @@ const HEIGHT = 700;
 
 type Listener = (e: {
   pointerId: number;
+  isPrimary: boolean;
   clientX: number;
   clientY: number;
 }) => void;
@@ -38,19 +39,25 @@ export function createFakeCanvas() {
     }),
   } as unknown as HTMLCanvasElement;
 
-  const send = (type: string, x: number, y: number) => {
-    listeners.get(type)?.({ pointerId: 1, clientX: x, clientY: y });
+  // pointerId 1 が 1 本目の指
+  const last = new Map<number, { x: number; y: number }>();
+  const send = (type: string, x: number, y: number, pointerId: number) => {
+    last.set(pointerId, { x, y });
+    listeners.get(type)?.({
+      pointerId,
+      isPrimary: pointerId === 1,
+      clientX: x,
+      clientY: y,
+    });
   };
-  let last = { x: 0, y: 0 };
-  const press = (x: number, y: number) => {
-    last = { x, y };
-    send('pointerdown', x, y);
+  const press = (x: number, y: number, pointerId = 1) =>
+    send('pointerdown', x, y, pointerId);
+  const drag = (x: number, y: number, pointerId = 1) =>
+    send('pointermove', x, y, pointerId);
+  const release = (pointerId = 1) => {
+    const at = last.get(pointerId) ?? { x: 0, y: 0 };
+    send('pointerup', at.x, at.y, pointerId);
   };
-  const drag = (x: number, y: number) => {
-    last = { x, y };
-    send('pointermove', x, y);
-  };
-  const release = () => send('pointerup', last.x, last.y);
   const tap = (x: number, y: number) => {
     press(x, y);
     release();

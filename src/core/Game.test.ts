@@ -283,7 +283,8 @@ describe('Game の操作', () => {
     expect(game.snapshot()).toMatchObject({
       phase: 'build',
       hatching: 0,
-      player: { x: 200, y: 620 },
+      // カジキは、下の案内の帯に隠れない所から始まる
+      player: { x: 200, y: 570 },
     });
     tap(175, 375);
     run(1);
@@ -341,7 +342,7 @@ describe('Game の操作', () => {
   });
   it('今の案内の種類が分かる', () => {
     const { game, run } = setup(getStage(1), { tutorial: true });
-    expect(game.guideType).toBeNull();
+    expect(game.guideType).toBe('approach');
     run(0.1);
     expect(game.guideType).toBe('approach');
   });
@@ -388,5 +389,14 @@ describe('Game の操作', () => {
       crackedEggs: 5,
       shownCrackedEggs: 5,
     });
+  });
+  it('最初のコマより前のタップでも、案内の決まりが効く', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    tap(225, 575); // 頼んでいない場所 (4,10)
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 0 });
+    game.restart();
+    tap(225, 575);
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 0 });
   });
 });

@@ -135,11 +135,11 @@ export const STAGE1_WAVES: readonly WaveDef[] = [
   {
     timeBonusTargetSec: 60,
     spawns: [
-      { enemyId: 'small', spawnIdx: 0, delay: 2 },
-      { enemyId: 'small', spawnIdx: 0, delay: 2 },
-      { enemyId: 'small', spawnIdx: 0, delay: 2 },
-      { enemyId: 'small', spawnIdx: 0, delay: 2 },
-      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
     ],
   },
 ];
@@ -148,12 +148,12 @@ export const STAGE2_WAVES: readonly WaveDef[] = [
   {
     timeBonusTargetSec: 60,
     spawns: [
-      { enemyId: 'small', spawnIdx: 0 },
-      { enemyId: 'small', spawnIdx: 0 },
-      { enemyId: 'small', spawnIdx: 0 },
-      { enemyId: 'small', spawnIdx: 0 },
-      { enemyId: 'small', spawnIdx: 0 },
-      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
     ],
   },
   {

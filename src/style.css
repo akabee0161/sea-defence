@@ -178,7 +178,7 @@ body {
 
 .help-lead {
   color: #ffbb33;
-  font-size: 0.95rem;
+  font-size: min(0.95rem, 4.2vw);
   font-weight: bold;
 }
 
@@ -212,7 +212,7 @@ body {
 }
 
 #help-list span {
-  font-size: 0.8rem;
+  font-size: min(0.8rem, 3.5vw);
 }
 
 #btn-help-close {
@@ -226,4 +226,23 @@ body {
   font-size: 1.05rem;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* 幅の狭い画面では、ボタンの列が得点にかからないように詰める */
+@media (max-width: 359px) {
+  #top-bar {
+    gap: 3px;
+    padding-right: 4px;
+  }
+  .hud-btn {
+    width: 26px;
+  }
+  .start-btn {
+    width: 36px;
+  }
+  .start-btn.next-wave {
+    width: auto;
+    min-width: 48px;
+    padding: 0 4px;
+  }
 }

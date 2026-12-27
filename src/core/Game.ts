@@ -38,6 +38,8 @@ const NOTICE_DURATION = 1.5;
 const START_DELAY = 0.5;
 // サメがここまで下りてきたら「見えた」とみなし、突進の案内を出す
 const SHARK_IN_VIEW_Y = 175;
+// カジキの開始位置の、画面の下からの距離。下の案内の帯に隠れない高さ
+const PLAYER_HOME_FROM_BOTTOM = 130;
 // 上の表示の、かえりかけの卵の絵の位置
 const HUD_EGG_X = 18;
 const HUD_EGG_Y = 25;
@@ -180,7 +182,10 @@ export class Game {
       },
     );
 
-    this.playerHome = new Vector2D(canvas.width / 2, canvas.height - 80);
+    this.playerHome = new Vector2D(
+      canvas.width / 2,
+      canvas.height - PLAYER_HOME_FROM_BOTTOM,
+    );
     this.player = new Player(this.playerHome.x, this.playerHome.y);
 
     this.inputHandler = new InputHandler(canvas, this.renderer, {
@@ -635,11 +640,10 @@ export class Game {
   }
 
   private onWaveClear(waveNumber: number): void {
-    const spawnCompletedAt = this.waveManager.getAllEnemiesSpawnedTimestamp();
     const details = this.scoreManager.finalizeWave(
       waveNumber,
       this.playerHp,
-      spawnCompletedAt,
+      this.waveManager.secondsSinceAllSpawned,
     );
     this.lastWaveScoreDetails = details;
     this.notice = null;

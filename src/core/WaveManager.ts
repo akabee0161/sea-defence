@@ -16,7 +16,8 @@ export class WaveManager {
   private queueIndex = 0;
   private spawnTimer = 0;
   private phase: 'interval' | 'wave' | 'clear' = 'interval';
-  private allEnemiesSpawnedTimestamp: number | null = null;
+  // 全部出てからの秒数。update で数えるので、止めている間は増えない
+  private sinceAllSpawned: number | null = null;
 
   private readonly waves: readonly WaveDef[];
   private readonly onSpawn: SpawnCallback;
@@ -55,9 +56,8 @@ export class WaveManager {
         this.queueIndex++;
       }
     } else {
-      if (this.allEnemiesSpawnedTimestamp === null) {
-        this.allEnemiesSpawnedTimestamp = performance.now();
-      }
+      this.sinceAllSpawned =
+        this.sinceAllSpawned === null ? 0 : this.sinceAllSpawned + deltaTime;
       if (activeEnemyCount === 0) {
         this.onWaveClear?.(this.waveNumber);
         if (this.waveNumber >= this.waves.length) {
@@ -79,12 +79,12 @@ export class WaveManager {
     this.waveNumber++;
     this.queueIndex = 0;
     this.spawnTimer = 0;
-    this.allEnemiesSpawnedTimestamp = null;
+    this.sinceAllSpawned = null;
     this.phase = 'wave';
   }
 
-  getAllEnemiesSpawnedTimestamp(): number | null {
-    return this.allEnemiesSpawnedTimestamp;
+  get secondsSinceAllSpawned(): number | null {
+    return this.sinceAllSpawned;
   }
 
   // ── Public queries ─────────────────────────────────────────────────────────
@@ -128,6 +128,6 @@ export class WaveManager {
     this.queueIndex = 0;
     this.spawnTimer = 0;
     this.phase = 'interval';
-    this.allEnemiesSpawnedTimestamp = null;
+    this.sinceAllSpawned = null;
   }
 }

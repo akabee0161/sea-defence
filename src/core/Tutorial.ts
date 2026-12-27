@@ -20,7 +20,8 @@ const isSame = (a: Cell, b: Cell): boolean =>
 
 export class Tutorial {
   private index = 0;
-  private phase: GamePhase | null = null;
+  // どのステージも準備から始まる。最初のコマより前のタップにも決まりを効かせる
+  private phase: GamePhase = 'build';
   private sharkInView = false;
   private readonly steps: readonly TutorialStep[];
 
@@ -99,7 +100,7 @@ export class Tutorial {
   /** やり直し。最後まで終わっていれば、もう出さない */
   restart(): void {
     if (this.index < this.steps.length) this.index = 0;
-    this.phase = null;
+    this.phase = 'build';
     this.sharkInView = false;
   }
 }

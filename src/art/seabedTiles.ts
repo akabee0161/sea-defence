@@ -74,7 +74,8 @@ export function seabedTiles(map: MapDef): TilePlacement[] {
   const path = pathCells(map);
   const isPath = (col: number, row: number) => path[row]?.[col] ?? false;
   const isExit = (col: number, row: number) =>
-    row === 0 && map.paths.some(([[c, r]]) => c === col && r === row);
+    row === 0 &&
+    map.paths.some(([start]) => start?.[0] === col && start[1] === row);
   const isKeptClear = (col: number, row: number) =>
     (row === map.goalRow && map.goalCols.includes(col)) ||
     map.placementSpots.some(

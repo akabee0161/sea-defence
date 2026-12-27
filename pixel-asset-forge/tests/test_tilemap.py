@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -161,6 +162,19 @@ class TypeTest(unittest.TestCase):
     def test_a_type_without_assets_stops(self):
         with self.assertRaises(SystemExit):
             tilemap.tile_dir_of("nowhere")
+
+
+class MainTest(unittest.TestCase):
+    def test_repeat_of_a_nested_tile_makes_its_folder(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "tile" / "set").mkdir(parents=True)
+        source = REPO_ROOT / "tests" / "fixtures" / "river_v_first_version.txt"
+        (root / "tile" / "set" / "river_v.txt").write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+        with mock.patch.object(tilemap, "tile_dir_of", return_value=root / "tile"):
+            self.assertEqual(tilemap.main(["--repeat", "set/river_v", "-o", str(root / "out")]), 0)
+        self.assertTrue((root / "out" / "set" / "river_v_tiled.png").is_file())
 
 
 if __name__ == "__main__":

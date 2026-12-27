@@ -20,6 +20,11 @@ describe('validateStage', () => {
       '道 0 の終わりが卵の場所と合いません',
     );
   });
+  it('空の道があっても、途中で止まらずに知らせる', () => {
+    expect(
+      validateStage(withMap({ paths: [[], ...base.map.paths] })),
+    ).toContain('道 0 の終わりが卵の場所と合いません');
+  });
   it('道の仲間が道の外にあると知らせる', () => {
     expect(
       validateStage(

@@ -169,6 +169,6 @@ uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requi
 .venv/bin/python tools/export.py ../seabed-sprites.json ../assets/seabed
 ```
 
-絵を足すときは、`toy-sprites.json`（または `seabed-sprites.json`）と `src/art/spriteNames.ts` にも名前を書く。書き忘れは `npm test` で落ちる。
+絵を足すときは、`toy-sprites.json`（または `seabed-sprites.json`）と `src/art/spriteNames.ts` にも名前を書く。格子・対応表・PNG・名前の一覧のどれかがそろっていないと、`npm test` で落ちる。
 
 詳細な設計メモは [CLAUDE.md](CLAUDE.md) を参照。

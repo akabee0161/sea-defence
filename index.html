@@ -10,7 +10,8 @@
     <div id="game-wrapper">
       <canvas id="game-canvas"></canvas>
       <!-- HUD button bar — overlaid on the canvas HUD strip -->
-      <div id="top-bar">
+      <!-- 最初の画面を出すまで押せない（inert は showOverlay が外す） -->
+      <div id="top-bar" inert>
         <button id="btn-help"       class="hud-btn" aria-label="なかまの せつめい">?</button>
         <button id="btn-pause"      class="hud-btn" aria-label="ひとやすみ">⏸</button>
         <button id="btn-start-wave" class="hud-btn start-btn">▶</button>

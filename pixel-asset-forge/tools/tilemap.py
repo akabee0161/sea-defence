@@ -162,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAIL {exc}", file=sys.stderr)
             return 1
         destination = args.outdir / f"{name}_tiled.png"
+        destination.parent.mkdir(parents=True, exist_ok=True)  # 入れ子のタイル（set/rock_nw）
         sheet.save(destination)
         print(f"ok   {name} -> {display(destination)}")
     return 0

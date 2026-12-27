@@ -166,6 +166,9 @@ export function spriteCanvas(name: ToyName): HTMLCanvasElement {
   const sprite = toys.get(name);
   if (!sprite) {
     warnMissing(name);
+    // 既定の 300×150 のままだと、見えない絵がボタンを覆う
+    canvas.width = 0;
+    canvas.height = 0;
     return canvas;
   }
   canvas.width = sprite.normal.width;

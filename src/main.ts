@@ -241,8 +241,13 @@ const SPRITE_WAIT_MS = 5000;
 const waited = new Promise<void>((resolve) =>
   setTimeout(resolve, SPRITE_WAIT_MS),
 );
-Promise.race([loadSprites(), waited]).then(() => {
-  document.getElementById('title-art')?.append(getTitleImage());
+const loaded = loadSprites();
+const showTitleArt = (): void =>
+  document.getElementById('title-art')?.replaceChildren(getTitleImage());
+Promise.race([loaded, waited]).then(() => {
+  showTitleArt();
   go(firstScreen(location.search));
   requestAnimationFrame(syncUI);
+  // 上限を過ぎてから届いた絵も、題に出す
+  loaded.then(showTitleArt);
 });

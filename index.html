@@ -12,16 +12,31 @@
       <!-- HUD button bar — overlaid on the canvas HUD strip -->
       <div id="top-bar">
         <button id="btn-help"       class="hud-btn" aria-label="なかまの せつめい">?</button>
-        <button id="btn-pause"      class="hud-btn">⏸</button>
-        <button id="btn-restart"    class="hud-btn restart-btn">↩</button>
+        <button id="btn-pause"      class="hud-btn" aria-label="ひとやすみ">⏸</button>
         <button id="btn-start-wave" class="hud-btn start-btn">▶</button>
       </div>
-      <!-- `?` で出す仲間の説明。canvas の上にかぶせる -->
-      <div id="help" hidden>
+      <!-- ここから下は canvas にかぶせる画面。出すのは 1 枚だけ（ui/overlays.ts） -->
+      <!-- `?` で出す仲間の説明 -->
+      <section id="help" class="overlay" hidden>
         <p class="help-lead">サメを タッチすると カジキが とつげき！</p>
         <ul id="help-list"></ul>
-        <button id="btn-help-close">とじる</button>
-      </div>
+        <button id="btn-help-close" class="primary">とじる</button>
+      </section>
+      <section id="menu" class="overlay" hidden>
+        <h2>ひとやすみ</h2>
+        <button id="btn-resume" class="primary">つづける</button>
+        <button id="btn-retry">もういちど</button>
+        <button id="btn-quit">ステージを えらぶ</button>
+      </section>
+      <section id="confirm" class="overlay" hidden>
+        <h2 id="confirm-text"></h2>
+        <button id="btn-confirm-no" class="primary">やめない</button>
+        <button id="btn-confirm-yes">はい</button>
+      </section>
+      <section id="result" class="overlay" hidden>
+        <button id="btn-result-main" class="primary"></button>
+        <button id="btn-result-sub"></button>
+      </section>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

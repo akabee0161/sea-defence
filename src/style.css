@@ -163,7 +163,6 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 12px;
   padding: 16px;
   overflow-y: auto;
@@ -174,6 +173,15 @@ body {
 
 #help[hidden] {
   display: none;
+}
+
+/* 収まるときは中央に、はみ出すときは上端から並べる（justify-content だと先頭まで戻れない） */
+#help > :first-child {
+  margin-top: auto;
+}
+
+#help > :last-child {
+  margin-bottom: auto;
 }
 
 .help-lead {

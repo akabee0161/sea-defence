@@ -1,0 +1,25 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A three-shelf case for a study or a library wing. The spines borrow colours
+# the set already has rather than adding book colours to the palette, and a few
+# books are shorter than their neighbours so the row does not read as a bar.
+# map: f=ground_floor_base h=ground_floor_hi s=ground_floor_shadow o=contour
+# map: w=furniture_wood_base v=furniture_wood_hi b=furniture_wood_shadow x=furniture_wood_dark
+# map: c=book_red j=book_blue e=book_green l=book_yellow
+ssssssssssssssss
+shovvvvvvvvvvohh
+showccjbeeblboff
+showccjjeeclboff
+showccjjeeclboff
+showccjjeeclboff
+shobbbbbbbbbboff
+showjbccleebboff
+ssowjjccleecboss
+hhowjjccleecbohh
+ffowjjccleecboff
+ffobbbbbbbbbboff
+ffoweebjjcclboff
+ffoweejjcclbboff
+ffoweejjcclbboff
+ffoxxxxxxxxxxoff

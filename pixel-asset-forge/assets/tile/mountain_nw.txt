@@ -1,0 +1,20 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# map: g=ground_grass_base s=ground_grass_shadow k=rock_dark m=rock_shadow n=rock_base t=rock_hi
+gsssskkkkkkkmmmm
+ssssskkkkkkmmmmm
+ssssskkkkmmmmmmm
+ssssskkkkmmmmmnn
+sssskkkkmmmmmmnn
+sskkkkkkmmmmmnnn
+kkkkkkkkmmmmnnnn
+kkkkkkkkmmmnnnnn
+kkkkkkkmmmmnnnnn
+kkkkmmmmmmmnnnnt
+kkkkmmmmmmmnnntt
+kkkkmmmmmnnnnttt
+kkkmmmmmnnnnnntt
+kkmmmmmmnnnnnntt
+mmmmmmmnnnnnnttt
+mmmmmmnnnnnntttt

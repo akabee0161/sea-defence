@@ -1,0 +1,16 @@
+# 組織の画面（Organization UI）の設定を引き継ぎ、ここではレビューから外すパスだけを足す。
+# inheritance が無いと、このファイルだけが使われ、画面の設定が効かなくなる。
+inheritance: true
+reviews:
+  path_filters:
+    # 絵のテキストと、その組み方・色の定義はレビューしない（色の名前の書き換えだけで 100 ファイルの上限を超えた。PR #10）
+    - "!assets/**"
+    - "!types/**/*.txt"
+    - "!types/**/*.png"
+    - "!layouts/**"
+    - "!sets/**"
+    - "!sheets/**"
+    - "!palette/**"
+    - "!tests/fixtures/**"
+    # 作成時点の作業ログ（後から更新しない）
+    - "!docs/**"

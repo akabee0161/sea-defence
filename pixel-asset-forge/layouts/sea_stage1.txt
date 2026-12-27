@@ -1,0 +1,14 @@
+# Sea Defence のステージ 1 の地図（tilemap.py --type seabed --layout）。飾りの置き方はゲームの seabedTiles.ts が決めるので、ここは見るための一例
+sea_a+weed_a      sand_ns           sea_a             sea_c             sea_b             sea_a+stone_a     sea_a+stone_b     sea_a+stone_b
+sea_c             sand_ns           sea_a             sea_b             sea_b             sea_c+weed_b      sea_c             sea_a
+sea_a             sand_ns           sea_c             sea_b             sea_a             sea_a             sea_b             sea_a+stone_b
+sea_b             sand_ns           sea_c             sea_a             sea_c+stone_a     sea_b+stone_a     sea_c             sea_c+stone_a
+sea_a             sand_ne+corner_ne sand_ew           sand_ew           sand_ew           sand_ew           sand_sw+corner_sw sea_b+weed_b
+sea_a             sea_a+weed_b      sea_a             sea_a             sea_a+weed_a      sea_c             sand_ns           sea_a
+sea_c             sea_b             sea_c             sea_a             sea_a             sea_a             sand_ns           sea_b
+sea_a             sea_c+weed_a      sea_b             sea_a             sea_c+stone_a     sea_b             sand_ns           sea_a+weed_b
+sea_b             sea_a             sand_es+corner_se sand_ew           sand_ew           sand_ew           sand_nw+corner_nw sea_a
+sea_b             sea_a             sand_ns           sea_c             sea_c             sea_b             sea_c             sea_a+stone_b
+sea_b             sea_c             sand_ns           sea_a             sea_b             sea_c             sea_a             sea_b
+sea_a             sea_c+stone_b     sand_ns           sea_b             sea_a             sea_c             sea_a             sea_c
+sea_a             sea_c             sand_n            sea_b+weed_a      sea_b+weed_b      sea_a+weed_b      sea_c+stone_b     sea_b+weed_b

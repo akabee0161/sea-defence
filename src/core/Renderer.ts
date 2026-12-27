@@ -1,3 +1,4 @@
+import { snap } from '../art/sprites.ts';
 import type { Vector2D } from '../utils/Vector2D.ts';
 
 export class Renderer {
@@ -18,23 +19,21 @@ export class Renderer {
     this.ctx.fillRect(0, 0, this.width, this.height);
   }
 
-  drawRect(
-    pos: Vector2D,
+  /** 残りを示す棒。(x, y) は上の辺の真ん中。濃い枠が外側に 2px 付く */
+  drawGauge(
+    x: number,
+    y: number,
     width: number,
     height: number,
-    fillColor?: string,
-    strokeColor?: string,
-    lineWidth = 1,
+    ratio: number,
   ): void {
-    if (fillColor) {
-      this.ctx.fillStyle = fillColor;
-      this.ctx.fillRect(pos.x, pos.y, width, height);
-    }
-    if (strokeColor) {
-      this.ctx.strokeStyle = strokeColor;
-      this.ctx.lineWidth = lineWidth;
-      this.ctx.strokeRect(pos.x, pos.y, width, height);
-    }
+    const left = snap(x - width / 2);
+    const top = snap(y);
+    this.ctx.fillStyle = '#1b2340';
+    this.ctx.fillRect(left - 2, top - 2, width + 4, height + 4);
+    this.ctx.fillStyle =
+      ratio > 0.5 ? '#2ecc71' : ratio > 0.25 ? '#f39c12' : '#e74c3c';
+    this.ctx.fillRect(left, top, snap(width * ratio), height);
   }
 
   drawCircle(
@@ -55,27 +54,6 @@ export class Renderer {
       this.ctx.lineWidth = lineWidth;
       this.ctx.stroke();
     }
-  }
-
-  drawLine(
-    from: Vector2D,
-    to: Vector2D,
-    color: string,
-    lineWidth = 1,
-    dashed = false,
-  ): void {
-    this.ctx.beginPath();
-    this.ctx.strokeStyle = color;
-    this.ctx.lineWidth = lineWidth;
-    if (dashed) {
-      this.ctx.setLineDash([6, 4]);
-    } else {
-      this.ctx.setLineDash([]);
-    }
-    this.ctx.moveTo(from.x, from.y);
-    this.ctx.lineTo(to.x, to.y);
-    this.ctx.stroke();
-    this.ctx.setLineDash([]);
   }
 
   drawText(

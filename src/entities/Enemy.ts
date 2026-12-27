@@ -1,15 +1,53 @@
+import { sharkFacing } from '../art/facing.ts';
+import { drawShadow, drawSprite, snap } from '../art/sprites.ts';
 import type { Renderer } from '../core/Renderer.ts';
 import { ENEMY_DEFS, type EnemyKind } from '../defs/enemyDefs.ts';
-import { Vector2D } from '../utils/Vector2D.ts';
+import { GRID } from '../defs/mapDefs.ts';
+import type { Vector2D } from '../utils/Vector2D.ts';
 import { GameObject } from './GameObject.ts';
 
 export type { EnemyKind };
 
 export const EATING_INTERVAL = 1.0; // seconds between egg consumption at goal
 
-const HP_BAR_H = 5;
 const REACH_THRESHOLD = 4; // px — distance to snap to waypoint
-const DYING_DURATION = 0.7; // seconds for death fade animation
+const DYING_DURATION = 0.7; // 倒してから消えるまでの秒数
+
+/** 逃げるサメが画面の外へ出るまでの秒数。消える前に出きるように、少し早い */
+const FLEE_DURATION = 0.6;
+/** 消える前に、薄くしていく秒数 */
+const FADE_DURATION = 0.25;
+const FIELD_WIDTH = GRID.cols * GRID.tileSize;
+
+const SWIM_FRAMES = [0, 1, 2, 1] as const;
+const SWIM_FRAME_TIME = 0.12;
+const EAT_FRAME_TIME = 0.3;
+
+const HP_BAR_H = 4;
+const HP_BAR_GAP = 6; // 絵の上端との間
+const HP_BAR_MIN_Y = GRID.offsetY + 4; // これより上は画面の上の表示に隠れる
+
+/** 絵の名前と大きさ（px）。top は中心から絵の上端まで、影は中心から足元まで */
+const SHARK_ART = {
+  small: {
+    id: 's',
+    halfWidth: 30,
+    top: { u60: 16, f: 16, d60: 26 },
+    shadow: { radius: 14, y: 16 },
+  },
+  medium: {
+    id: 'm',
+    halfWidth: 50,
+    top: { u60: 26, f: 24, d60: 34 },
+    shadow: { radius: 24, y: 24 },
+  },
+  boss: {
+    id: 'b',
+    halfWidth: 68,
+    top: { u60: 42, f: 42, d60: 62 },
+    shadow: { radius: 40, y: 38 },
+  },
+} as const satisfies Record<EnemyKind, unknown>;
 
 export class Enemy extends GameObject {
   readonly kind: EnemyKind;
@@ -20,18 +58,15 @@ export class Enemy extends GameObject {
   private hp: number;
   private readonly maxHp: number;
   private readonly speed: number;
-  private readonly bodyColor: string;
-  private readonly finColor: string;
   isAtGoal = false; // true when shark has reached goal, eating eggs
   eatingTimer = 0; // seconds until next egg consumed; managed by Game
   currentGoalIdx: number; // index into MapDef.goalCols; managed by Game
-  private facingAngle = 0; // radians; 0 = facing right (+x)
+  private facing: ReturnType<typeof sharkFacing> = { flip: false, tilt: 'f' };
+  private animTime = 0;
   private speedMultiplier = 1.0; // 1.0 = normal, < 1 = slowed by coral
   private dying = false;
   private dyingTimer = 0;
   private stunTimer = 0;
-  /** 話の絵では HP の棒を出さない */
-  showHpBar = true;
   private hitShakeTimer = 0;
 
   constructor(waypoints: Vector2D[], kind: EnemyKind = 'small', goalIdx = 0) {
@@ -48,8 +83,6 @@ export class Enemy extends GameObject {
     this.maxHp = def.maxHp;
     this.hp = def.maxHp;
 
-    this.bodyColor = def.bodyColor;
-    this.finColor = def.finColor;
     this.currentGoalIdx = goalIdx;
   }
 
@@ -66,8 +99,20 @@ export class Enemy extends GameObject {
     return this.dying;
   }
 
+  /** 逃げるサメの、見た目だけの横のずれ（px）。倒れていなければ 0 */
+  get fleeOffset(): number {
+    if (!this.dying) return 0;
+    const { x } = this.position;
+    const { halfWidth } = SHARK_ART[this.kind];
+    const progress = (this.dyingTimer / FLEE_DURATION) ** 2;
+    return x < FIELD_WIDTH / 2
+      ? -(x + halfWidth) * progress
+      : (FIELD_WIDTH - x + halfWidth) * progress;
+  }
+
   update(deltaTime: number): void {
     if (!this.active) return;
+    this.animTime += deltaTime;
 
     if (this.dying) {
       this.dyingTimer += deltaTime;
@@ -93,7 +138,7 @@ export class Enemy extends GameObject {
 
     if (dist > REACH_THRESHOLD) {
       const dir = toTarget.normalize();
-      this.facingAngle = Math.atan2(dir.y, dir.x);
+      this.facing = sharkFacing(dir.x, dir.y, this.facing);
     }
 
     if (dist <= Math.max(step, REACH_THRESHOLD)) {
@@ -110,163 +155,57 @@ export class Enemy extends GameObject {
 
   draw(renderer: Renderer): void {
     if (!this.active) return;
-    const shakeOffsetX =
-      this.hitShakeTimer > 0 ? Math.sin(this.hitShakeTimer * 40) * 4 : 0;
     if (this.dying) {
-      const ctx = renderer.context;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - this.dyingTimer / DYING_DURATION);
-      ctx.translate(shakeOffsetX, 0);
-      this.drawShark(renderer, true);
-      ctx.restore();
+      this.drawFleeing(renderer.context);
       return;
     }
-    if (shakeOffsetX !== 0) {
-      const ctx = renderer.context;
-      ctx.save();
-      ctx.translate(shakeOffsetX, 0);
-      this.drawShark(renderer, false);
-      this.drawHpBar(renderer);
-      ctx.restore();
-    } else {
-      this.drawShark(renderer, false);
-      this.drawHpBar(renderer);
-    }
+    const shake =
+      this.hitShakeTimer > 0 ? Math.sin(this.hitShakeTimer * 40) * 4 : 0;
+    const x = this.position.x + shake;
+    const { y } = this.position;
+    const { id, shadow } = SHARK_ART[this.kind];
+    const ctx = renderer.context;
+    drawShadow(ctx, x, y + shadow.y, shadow.radius);
+    drawSprite(ctx, `shark_${id}_${this.facing.tilt}_${this.frame}`, x, y, {
+      flip: this.facing.flip,
+    });
+    this.drawHpBar(renderer, x);
   }
 
-  private drawShark(renderer: Renderer, showDeadEyes: boolean): void {
-    const ctx = renderer.context;
-    const { x, y } = this.position;
-    const r = this.radius;
+  private get frame(): (typeof SWIM_FRAMES)[number] | 'eat' {
+    if (this.isAtGoal) {
+      return Math.floor(this.animTime / EAT_FRAME_TIME) % 2 === 0 ? 'eat' : 0;
+    }
+    const step = Math.floor(this.animTime / SWIM_FRAME_TIME);
+    return SWIM_FRAMES[step % SWIM_FRAMES.length];
+  }
 
+  /** 目を回して、泡を残しながら画面の外へ逃げていく */
+  private drawFleeing(ctx: CanvasRenderingContext2D): void {
+    const { id, halfWidth } = SHARK_ART[this.kind];
+    const { y } = this.position;
+    const x = this.position.x + this.fleeOffset;
+    const flip = this.position.x < FIELD_WIDTH / 2;
+    const behind = flip ? 1 : -1;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(this.facingAngle);
-
-    // Tail fin — drawn first so the body overlaps the joint cleanly
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.95, 0);
-    ctx.lineTo(-r * 1.6, -r * 0.55);
-    ctx.lineTo(-r * 1.3, 0);
-    ctx.lineTo(-r * 1.6, r * 0.55);
-    ctx.closePath();
-    ctx.fillStyle = this.finColor;
-    ctx.fill();
-
-    // Body (ellipse — wider than tall, front = right)
-    const sharkGrad = ctx.createLinearGradient(0, -r * 0.72, 0, r * 0.72);
-    sharkGrad.addColorStop(0, this.bodyColor);
-    sharkGrad.addColorStop(1, this.finColor);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.3, r * 0.72, 0, 0, Math.PI * 2);
-    ctx.fillStyle = sharkGrad;
-    ctx.fill();
-    ctx.strokeStyle = this.finColor;
-    ctx.lineWidth = r > 20 ? 3 : 2;
-    ctx.stroke();
-
-    // ── Open mouth ────────────────────────────────────────────────────────────
-    const jawDrop = this.isAtGoal
-      ? r * (0.1 + 0.14 * Math.abs(Math.sin(Date.now() / 280)))
-      : r * 0.32;
-    const jawBack = this.isAtGoal ? jawDrop * 0.8 : r * 0.26;
-
-    ctx.beginPath();
-    ctx.moveTo(r * 0.82, -r * 0.05);
-    ctx.lineTo(r * 1.28, -r * 0.08);
-    ctx.lineTo(r * 1.2, jawDrop);
-    ctx.lineTo(r * 0.82, jawBack);
-    ctx.closePath();
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fill();
-
-    // ── Teeth ─────────────────────────────────────────────────────────────────
-    const tw = Math.max(r * 0.075, 1.2);
-    const th = Math.max(r * 0.14, 2.0);
-
-    ctx.fillStyle = '#f2f2f2';
-
-    for (const tx of [r * 0.93, r * 1.09]) {
-      ctx.beginPath();
-      ctx.moveTo(tx - tw, -r * 0.05);
-      ctx.lineTo(tx, th - r * 0.05);
-      ctx.lineTo(tx + tw, -r * 0.05);
-      ctx.closePath();
-      ctx.fill();
+    ctx.globalAlpha *= Math.min(
+      1,
+      Math.max(0, DYING_DURATION - this.dyingTimer) / FADE_DURATION,
+    );
+    for (const [i, rise] of [2, -8, 6].entries()) {
+      drawSprite(ctx, 'fx_bubble', x + behind * (halfWidth + i * 16), y + rise);
     }
-
-    ctx.beginPath();
-    ctx.moveTo(r * 1.02, jawBack);
-    ctx.lineTo(r * 1.1, jawBack - th);
-    ctx.lineTo(r * 1.18, jawBack);
-    ctx.closePath();
-    ctx.fill();
-
-    // ── Dorsal fin ────────────────────────────────────────────────────────────
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.15, -r * 0.71);
-    ctx.lineTo(r * 0.35, -r * 0.71);
-    ctx.lineTo(r * 0.12, -r * 1.4);
-    ctx.closePath();
-    ctx.fillStyle = this.finColor;
-    ctx.fill();
-
-    // ── Eye ───────────────────────────────────────────────────────────────────
-    const ex = r * 0.48;
-    const ey = -r * 0.24;
-    const er = Math.max(r * 0.22, 3.5);
-
-    if (showDeadEyes) {
-      const xs = er * 0.9;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(r * 0.14, 2);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(ex - xs, ey - xs);
-      ctx.lineTo(ex + xs, ey + xs);
-      ctx.moveTo(ex + xs, ey - xs);
-      ctx.lineTo(ex - xs, ey + xs);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.arc(ex, ey, er, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(ex, ey, er, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.beginPath();
-      ctx.arc(ex + er * 0.1, ey - er * 0.55, er * 1.05, 0, Math.PI * 2);
-      ctx.fillStyle = '#111111';
-      ctx.fill();
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.moveTo(ex - er * 1.0, ey - er * 1.35);
-      ctx.lineTo(ex + er * 0.9, ey - er * 0.7);
-      ctx.strokeStyle = this.finColor;
-      ctx.lineWidth = Math.max(r * 0.15, 2);
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-
+    drawSprite(ctx, `shark_${id}_flee`, x, y, { flip });
     ctx.restore();
   }
 
-  private drawHpBar(renderer: Renderer): void {
-    if (!this.showHpBar) return;
-    const barW = Math.max(this.radius * 2.6, 28);
-    const barX = this.position.x - barW / 2;
-    const barY = this.position.y - this.radius * 1.65 - 6;
-    const barPos = new Vector2D(barX, barY);
-
-    renderer.drawRect(barPos, barW, HP_BAR_H, '#333');
-    const ratio = this.hp / this.maxHp;
-    const barColor =
-      ratio > 0.5 ? '#2ecc71' : ratio > 0.25 ? '#f39c12' : '#e74c3c';
-    renderer.drawRect(barPos, barW * ratio, HP_BAR_H, barColor);
+  private drawHpBar(renderer: Renderer, x: number): void {
+    const { top } = SHARK_ART[this.kind];
+    const width = snap(Math.max(this.radius * 2.6, 28));
+    const above =
+      this.position.y - top[this.facing.tilt] - HP_BAR_GAP - HP_BAR_H;
+    const y = Math.max(HP_BAR_MIN_Y, above);
+    renderer.drawGauge(x, y, width, HP_BAR_H, this.hp / this.maxHp);
   }
 
   stun(duration: number): void {

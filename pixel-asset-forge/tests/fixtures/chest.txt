@@ -1,0 +1,22 @@
+# type: item
+# size: 16x16
+# light: upper-left
+# bg: transparent
+# map: o=contour h=chest_wood_hi w=chest_wood_base s=chest_wood_shadow
+# map: d=chest_wood_dark l=chest_metal_hi n=chest_metal_base v=chest_metal_shadow
+................
+....oooooooo....
+...ohhhhhwwwo...
+..onhhhwwwwsno..
+.ownhhwwwwssnso.
+.ownhwwwwsssnso.
+.ownssssssddndo.
+.osnddvnnvddndo.
+.ownhhnlvnssnso.
+.ownhhvnnvssnso.
+.ownhhwwwwssnso.
+.ownhhwwwwssnso.
+.ownhwwwssssndo.
+.osnsssssdddndo.
+.oooooooooooooo.
+................

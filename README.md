@@ -144,4 +144,31 @@ npm run build    # 本番ビルド → out/play/sea-defence/
 npm run preview  # 本番ビルドをローカルプレビュー
 ```
 
+## 絵の作り方
+
+絵は全部ドット絵で、元は `pixel-asset-forge/assets/` の文字の格子（1 文字 = 1 画素）。PNG は書き出した物なので、直接直さない。
+
+| 型 | 置き場所 | 書き出し先 | 何の絵か |
+|---|---|---|---|
+| `toy` | `pixel-asset-forge/assets/toy/*.txt` | `assets/toy/*.png` | サメ・仲間・卵・記号・題の字 |
+| `seabed` | `pixel-asset-forge/assets/seabed/*.txt` | `assets/seabed/*.png` | 海底・道・海藻・岩（1 マス 25×25 画素） |
+
+```bash
+cd pixel-asset-forge
+# 初回だけ。Python 3.14 の環境を作る（uv を使う）
+uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+
+# 1. 格子（.txt）を直す  2. 検査する
+.venv/bin/python tools/validate.py       # 行の長さ・文字・色
+.venv/bin/python tools/toy_check.py      # toy の大きさ（偶数）・輪郭・余白
+.venv/bin/python tools/check_colors.py   # 隣り合う色が見分けられるか
+.venv/bin/python tools/tilemap.py --type seabed --layout layouts/sea_all.txt  # seabed は並べて見る
+
+# 3. ゲームへ書き出す
+.venv/bin/python tools/export.py ../toy-sprites.json ../assets/toy
+.venv/bin/python tools/export.py ../seabed-sprites.json ../assets/seabed
+```
+
+絵を足すときは、`toy-sprites.json`（または `seabed-sprites.json`）と `src/art/spriteNames.ts` にも名前を書く。格子・対応表・PNG・名前の一覧のどれかがそろっていないと、`npm test` で落ちる。
+
 詳細な設計メモは [CLAUDE.md](CLAUDE.md) を参照。

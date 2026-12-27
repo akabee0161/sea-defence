@@ -1,0 +1,24 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A standing fire bowl. Same flame colours as wall_face_torch, and again no
+# glow painted onto the floor, because a baked-in glow repeats with the tile.
+# map: f=ground_floor_base h=ground_floor_hi s=ground_floor_shadow k=ground_floor_dark o=contour
+# map: y=furniture_metal_base l=furniture_metal_hi z=furniture_metal_shadow
+# map: 1=fire_hi 2=fire_base 3=fire_deep
+ssssssssssssssss
+shhhhhh22hhhhhhh
+shffff3123ffffff
+shfff321123fffff
+shfff321123fffff
+shfff332233fffff
+shfff333333fffff
+shfolyyyyyyzofff
+sssoyyyzzzzzosss
+hhhhozzzzzzoshhh
+ffffshfyzfffshff
+ffffshfyzfffshff
+ffffshfyzfffshff
+ffffshyyzzffshff
+ffffsyzffyzfshff
+ffffskkkkkkfshff

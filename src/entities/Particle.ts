@@ -1,3 +1,4 @@
+import { PIXEL, snap } from '../art/sprites.ts';
 import type { Renderer } from '../core/Renderer.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import { GameObject } from './GameObject.ts';
@@ -50,14 +51,17 @@ export class Particle extends GameObject {
   draw(renderer: Renderer): void {
     if (!this.active) return;
     const alpha = Math.max(0, this.life / this.maxLife);
-    const r = Math.max(0.5, this.size * alpha);
+    const side = Math.max(PIXEL, snap(this.size * 2 * alpha));
     const ctx = renderer.context;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.arc(this.position.x, this.position.y, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(
+      snap(this.position.x - side / 2),
+      snap(this.position.y - side / 2),
+      side,
+      side,
+    );
     ctx.restore();
   }
 }

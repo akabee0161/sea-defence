@@ -1,0 +1,13 @@
+# type: toy
+# size: 8x8
+# light: top
+# bg: transparent
+# map: o=toy_contour w=toy_white
+........
+...oo...
+..owwo..
+.owwwwo.
+.owwwwo.
+..owwo..
+...oo...
+........

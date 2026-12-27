@@ -1,0 +1,30 @@
+# type: seabed
+# size: 25x25
+# light: top
+# bg: #1f8a8c
+# map: h=seabed_ground_hi g=seabed_ground_base d=seabed_ground_lo
+ggggggggggggggggggggggggg
+ggggggggggggggggggggggggg
+gggggghgggggggggggggggggg
+gggggggggggggggggdddggggg
+gggggggggggggggdddddggggg
+gggggggggggggggdddddggggg
+gggggggggggggggdddggggggg
+gggghhhhhgghggggggggggggg
+ggggggggghhhhhggggggggggg
+ggggggggggggggggggggggggg
+ggggggggggggggggggggdddgg
+ggggggggggggggggggggdddgg
+ggggggggggggggggggggdddgg
+ggggggggggggggggggggggggg
+ggggggggggggggggggggggggg
+ggggggggggggggggggggggggg
+ggggggggggggggggggggggggg
+ggggggggggggghhhhgggggggg
+gggggggggggggdddghhhhgggg
+gggggggggggggdddggggggggg
+ggggggggggggggggggggggggg
+ggggggggggggggggggggggggg
+gggggggggggdddgggggggghgg
+gggggggggggdddggggggggggg
+ggggggggggggggggggggggggg

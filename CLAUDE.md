@@ -42,7 +42,7 @@ npm run format   # Biome フォーマット自動修正（src/ 対象）
 - `Game` はステージ 1 回分だけを受け持ち、画面のことは知らない。「もういちど」は、未クリアなら `restart()`（終えた案内は繰り返さない）、クリア済みなら案内なしの新しい `Game`。画面の移動は `main.ts` の `go()` を通し、順番は `core/screenFlow.ts` が決める。
 - ステージ以外の画面は canvas にかぶせる DOM（`index.html` の `.overlay`）。`ui/overlays.ts` が「出すのは 1 枚だけ」と、開いた直後の連打よけを守る。画面を足すときは `OverlayId` と `.overlay` の `id` をそろえる。
 - ステージの中のボタンは 44px 以上にする。
-- 話を足すときの決まり：`defs/storyDefs.ts` の `StoryId` に足し、`STORIES` に文、`STORY_BEFORE` / `STORY_AFTER` に出す場所を書く。文字はひらがな・カタカナ・記号だけ、1 場面 1〜3 枚、1 枚 2 行まで、1 行 14 文字まで（`storyDefs.test.ts` が確かめる）。話の絵（`core/storyImage.ts`）は今の絵を大きくした仮の物。
+- 話を足すときの決まり：`defs/storyDefs.ts` の `StoryId` に足し、`STORIES` に文、`STORY_BEFORE` / `STORY_AFTER` に出す場所を書く。文字はひらがな・カタカナ・記号だけ、1 場面 1〜3 枚、1 枚 2 行まで、1 行 14 文字まで（`storyDefs.test.ts` が確かめる）。話の絵は 1 枚ごとに名前（`StoryArt`）があり、`art/scenes.ts` の `SCENES` に組み立てを足す（同じ場面を 2 枚に使わない。`scenes.test.ts` が確かめる）。
 - `GameObject.active === false` のオブジェクトはループ末尾で除去。ただし `CoralWall` は Wave 間の復活のため `active` でなく `broken` フラグで破壊状態を管理する。
 - 新エンティティは `ObjectPool` を使い GC 負荷を抑える（既存の管理対象: `Bullet`, `Particle`）。
 - `TileType` は `enum`（`const enum` 不可、isolatedModules: true のため）。
@@ -57,8 +57,21 @@ npm run format   # Biome フォーマット自動修正（src/ 対象）
   - `tutorial` の `spot` は `placementSpots` にある場所にする
   - 難しさは `level/stagePlay.test.ts` の自動プレイで守る（5 秒に 1 回突進する人がクリアできる、など）。新しいステージはこのテストの一覧にも足す
 - 案内の進み方は `core/Tutorial.ts`。`Game` は「この操作を受け付けてよいか」「サメを止めるか」「▶ を押せるか」を聞くだけ。突進の案内で止めている間は突進の待ち時間も進まないので、止める前にした突進も「できた」とみなす
-- `Tower.ts`（約1200行）と `Game.ts`（約1600行）は意図的に大きい。グローバルの800行制限の例外として扱う。
+- `Game.ts`（約1300行）は意図的に大きい。グローバルの800行制限の例外として扱う。
 - テスト：ルール（タップの判定・孵化・ステージのデータ・`Game` の操作）は Vitest。`Game` のテストは `test/fakeCanvas.ts` を使う。描画はテストせず、ブラウザで目で見て確かめる。
+
+## 絵の決まり
+
+- 絵の元は `pixel-asset-forge/assets/**/*.txt`。直し方と書き出しは README「絵の作り方」。描く前に `pixel-asset-forge/CLAUDE.md` を読む
+- `pixel-asset-forge/` は forge 本体の写し。道具・型・色を直したら `pixel-asset-forge/UPSTREAM.md` に 1 行足す
+- 1 画素は 2×2px、位置は 2px の格子にそろえる（`art/sprites.ts` の `drawSprite`・`drawTile` がそろえる）。例外は話の大写しと題の字の 4px だけ。絵を `rotate` で回したり、整数倍でなく伸ばしたりしない
+- 向きは反転と、傾けて描いた絵で表す（`art/facing.ts`）。カジキとウツボの頭は 5 つ、サメは 3 つの傾き
+- `toy` の絵は中心、`seabed` の絵は左上の座標で描く。`toy` は幅も高さも偶数にする
+- コマは `update()` で進めた時間から選ぶ。`Date.now()` で選ぶと、ひとやすみの間も動いてしまう
+- どの道のタイル・飾りを使うかは `art/seabedTiles.ts` がマスの番号だけで決める。飾りは道・卵の場所・置き場所とその隣に置かない
+- 倒したサメは `position` を動かさず、見た目だけ（`Enemy.fleeOffset`）が画面の外へ逃げる。消えるまでの 0.7 秒は次のウェーブと得点に効くので変えない
+- 画面の地の色は `#1b2340`、字は白と `#ffc94a`、ボタンは `#2c3866`（主ボタンは `#2fae62`）
+- 明るい砂の上に重ねる物（点・影絵・輪・字）には、濃い縁を付ける
 
 ## ブランチとプレビュー
 

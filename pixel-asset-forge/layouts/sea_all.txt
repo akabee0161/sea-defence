@@ -1,0 +1,6 @@
+# seabed 型の全部のタイルを 1 度は置いた地図（tilemap.py --type seabed --unplaced で漏れを見る）
+sea_a+weed_a sea_b sea_c sea_a sea_b sea_c sea_a sea_b sea_c sea_a sea_b sea_c sea_a
+sea_b sea_c sand_s sea_b sea_c sand_es+corner_se sand_ew sand_sw+corner_sw sea_a sand_es sand_esw sand_sw sea_b
+sea_c sand_e sand_nesw+corner_ne+corner_se+corner_sw+corner_nw sand_w sea_a+weed_b sand_ns sea_c sand_ns sea_b sand_nes sand_nesw sand_nsw sea_c+stone_a
+sea_a sea_b sand_n sea_a sea_b sand_ne+corner_ne sand_ew sand_nw+corner_nw sea_c sand_ne sand_new sand_nw sea_a
+sea_b sea_c sea_a sea_b sea_c sea_a sea_b sea_c sea_a+stone_b sea_b sea_c sea_a sea_b

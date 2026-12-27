@@ -1,0 +1,25 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# The north end of a runner, for where the carpet stops in front of a throne.
+# Rows 0-2 repeat floor_stone so the exposed floor keeps the hall's joints, and
+# rows 11-13 keep the lozenge on carpet_v's 8-row phase.
+# map: f=ground_floor_base h=ground_floor_hi s=ground_floor_shadow
+# map: c=fabric_red_base r=fabric_red_hi p=fabric_red_shadow
+# map: y=fabric_trim_base l=fabric_trim_hi
+ssssssssssssssss
+shhhhhhhshhhhhhh
+shffffffshffffff
+ffrrrrrrrrrrrrff
+ffryyyyyyyyyypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffrycccyycccypff
+ffryccyllyccypff
+ffrycccyycccypff
+ffryccccccccypff
+ffryccccccccypff

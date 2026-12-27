@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A T junction - an east-west road with a branch going north. The three turned
+# copies cover the other orientations.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow
+# map: d=ground_dirt_base h=ground_dirt_hi k=ground_dirt_shadow
+gggddddddddddgaa
+gggdddkkdddddggg
+ggddddddddddddgg
+dddddddddddddddd
+dddddddddhhddddd
+dddddddddddddddd
+dddkkddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+ddddddddddddhhdd
+dddddddddddddddd
+ddddddkkdddddddd
+dddddddddddddddd
+gggggggggggggggg
+ggaagggggggssggg
+gggggggggggggggg

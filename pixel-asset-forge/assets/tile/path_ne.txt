@@ -1,0 +1,24 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A bend joining the north edge to the east edge, named the way the river bends
+# are. The outer corner is chamfered over three rows and the inner one over a
+# single pixel, which is all 16px has room for.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow
+# map: d=ground_dirt_base h=ground_dirt_hi k=ground_dirt_shadow
+gggddddddddddggg
+gggdddkkdddddggg
+gggdddddddddddgg
+gggddddddddddddd
+gggdddddddhhdddd
+sggddddddddddddd
+ggdddddddddddddd
+gggddddkkddddddd
+gggddddddddddddd
+gagddddddddddddd
+ggggdddddddddddd
+gggggddddddddddd
+gggggggddddddddd
+ggggggggssgggggg
+gggaaggggggggggg
+gggggggggggggggg

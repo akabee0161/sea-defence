@@ -1,0 +1,14 @@
+# Sea Defence のステージ 4 の地図（tilemap.py --type seabed --layout）。飾りの置き方はゲームの seabedTiles.ts が決めるので、ここは見るための一例
+sand_ns                      sea_a+stone_b                sea_c+weed_a                 sea_a                        sea_a+stone_b                sea_b                        sea_a                        sand_ns
+sand_ns                      sea_a                        sea_b+weed_a                 sea_a                        sea_a                        sea_c                        sea_b                        sand_ns
+sand_ns                      sea_b                        sea_c                        sea_b                        sea_b                        sea_a                        sea_b                        sand_ns
+sand_ne+corner_ne            sand_ew                      sand_sw+corner_sw            sea_b                        sea_a                        sand_es+corner_se            sand_ew                      sand_nw+corner_nw
+sea_a                        sea_b                        sand_ns                      sea_b                        sea_b                        sand_ns                      sea_b                        sea_b
+sea_a                        sea_a                        sand_ns                      sea_a                        sea_c+weed_a                 sand_ns                      sea_a                        sea_b
+sea_b                        sea_c                        sand_nes+corner_ne+corner_se sand_ew                      sand_ew                      sand_nsw+corner_sw+corner_nw sea_a                        sea_b+stone_a
+sea_c                        sea_a                        sand_ns                      sea_a                        sea_b                        sand_ns                      sea_a                        sea_a
+sea_a                        sea_a                        sand_ns                      sea_a                        sea_a                        sand_ns                      sea_a                        sea_b
+sand_es+corner_se            sand_ew                      sand_nw+corner_nw            sea_c                        sea_b                        sand_ne+corner_ne            sand_ew                      sand_sw+corner_sw
+sand_ns                      sea_b                        sea_b                        sea_b                        sea_a+stone_a                sea_a                        sea_a                        sand_ns
+sand_ns                      sea_a+stone_b                sea_c                        sea_a                        sea_a                        sea_a                        sea_b                        sand_ns
+sand_n                       sea_a+weed_a                 sea_c                        sea_c                        sea_c                        sea_b                        sea_b+weed_b                 sand_n

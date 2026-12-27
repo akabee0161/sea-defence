@@ -10,16 +10,18 @@
     <div id="game-wrapper">
       <canvas id="game-canvas"></canvas>
       <!-- HUD button bar — overlaid on the canvas HUD strip -->
-      <div id="top-bar">
+      <!-- 最初の画面を出すまで押せない（inert は showOverlay が外す） -->
+      <div id="top-bar" inert>
         <button id="btn-help"       class="hud-btn" aria-label="なかまの せつめい">?</button>
         <button id="btn-pause"      class="hud-btn" aria-label="ひとやすみ">⏸</button>
         <button id="btn-start-wave" class="hud-btn start-btn">▶</button>
       </div>
       <!-- ここから下は canvas にかぶせる画面。出すのは 1 枚だけ（ui/overlays.ts） -->
       <section id="title" class="overlay" hidden>
+        <!-- 題の字は絵の中にある。h1 は読み上げ用 -->
+        <div id="title-art"></div>
         <h1>Sea Defence</h1>
         <p>カジキと うまれる たまご</p>
-        <div id="title-art"></div>
         <button id="btn-start" class="primary">はじめる</button>
       </section>
       <section id="story" class="overlay" tabindex="0" hidden>
@@ -29,6 +31,7 @@
         <span class="story-next" aria-hidden="true">▼</span>
       </section>
       <section id="select" class="overlay" hidden>
+        <canvas id="select-sea" aria-hidden="true"></canvas>
         <h2>ステージを えらぼう</h2>
         <div id="select-map"></div>
       </section>

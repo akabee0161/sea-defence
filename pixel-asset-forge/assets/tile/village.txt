@@ -1,0 +1,27 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A cottage. The old one was a 10x11 house floating in a field of grass, which
+# left it looking like a doll's house next to the castle; this one fills the
+# tile the way the castle quadrants do.
+# Plastered walls in the stone ramp, timbered door in wood, window in metal_hi.
+# map: g=ground_grass_base s=ground_grass_shadow o=contour
+# map: r=building_roof_hi f=building_roof_base c=building_roof_shadow
+# map: t=building_stone_hi n=building_stone_base
+# map: w=building_wood_base b=building_wood_shadow x=building_wood_dark l=window_light
+ggssggggggggssgg
+gggggggooggggggg
+ggggggorrogggggg
+gggggorrffoggggg
+ggggorrrfffogggg
+gggorrrrfffccogg
+ggorrrrrfffcccog
+gorrrrrffffcccog
+goooooooooooooog
+ggottttttttttogg
+ggotllttxxxttogg
+ggotllttwwbttogg
+ggotttttwwbttogg
+ggonnnnnwwbnnogg
+ggoooooooooooogg
+ggssssssssssssgg

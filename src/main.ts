@@ -20,10 +20,7 @@ canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
 const gameCanvas = canvas;
-const createGame = (id: number): Game =>
-  new Game(gameCanvas, getStage(id), {
-    hasNextStage: nextStageId(id) !== null,
-  });
+const createGame = (id: number): Game => new Game(gameCanvas, getStage(id));
 
 const first = firstScreen(location.search);
 let stageId = first.type === 'stage' ? first.id : 1;

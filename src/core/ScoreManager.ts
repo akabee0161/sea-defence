@@ -1,4 +1,6 @@
 export interface WaveScoreDetails {
+  /** 守れた卵の数 */
+  eggs: number;
   eggScore: number;
   timeBonus: number;
   total: number;
@@ -19,7 +21,13 @@ export class ScoreManager {
     const total = eggScore + timeBonus;
     const crackedEggsEarned = currentHp;
 
-    this._lastWaveDetails = { eggScore, timeBonus, total, crackedEggsEarned };
+    this._lastWaveDetails = {
+      eggs: currentHp,
+      eggScore,
+      timeBonus,
+      total,
+      crackedEggsEarned,
+    };
     this._total += total;
     return this._lastWaveDetails;
   }

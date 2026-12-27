@@ -12,6 +12,7 @@ import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import { getSilhouette } from './allyImage.ts';
+import { EggFlight } from './EggFlight.ts';
 import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
@@ -37,6 +38,9 @@ const NOTICE_DURATION = 1.5;
 const START_DELAY = 0.5;
 // サメがここまで下りてきたら「見えた」とみなし、突進の案内を出す
 const SHARK_IN_VIEW_Y = 175;
+// 上の表示の、かえりかけの卵の絵の位置
+const HUD_EGG_X = 18;
+const HUD_EGG_Y = 25;
 const COOLDOWN_FLASH_DURATION = 0.3;
 // 影絵を出す（＝置ける）カジキとの距離
 const NEAR_SPOT_DIST = 75;
@@ -73,6 +77,8 @@ export type GamePhase =
 export interface GameSnapshot {
   phase: GamePhase;
   crackedEggs: number;
+  /** 上の表示に出す数（飛んでいる途中の卵はまだ数えない） */
+  shownCrackedEggs: number;
   hatching: number;
   towers: number;
   corals: number;
@@ -125,6 +131,7 @@ export class Game {
   private _isPaused = false;
 
   private readonly hatchery = new Hatchery();
+  private readonly eggFlight = new EggFlight();
   private notice: string | null = null;
   /** タップで選んだ置き場所。そばにいる間は、一番近い場所より優先する */
   private focusSpot: PlacementSpot | null = null;
@@ -219,6 +226,7 @@ export class Game {
     this.accumulated = 0;
     this.damageFlashTimer = 0;
     this.hatchery.clear();
+    this.eggFlight.clear();
     this.focusSpot = null;
     this.notice = null;
     this.noticeTimer = 0;
@@ -255,6 +263,7 @@ export class Game {
   startNextWave(): void {
     if (this.waveClearPhase) {
       this.waveClearPhase = false;
+      this.eggFlight.clear();
       // 開いていない卵の場所があるときだけ、場所を選ぶ
       this.eggPlacingPhase = this.mapGrid.goalCols.some(
         (_, gi) => !this.activeGoalIndices.has(gi),
@@ -298,6 +307,7 @@ export class Game {
     return {
       phase: this.phase,
       crackedEggs: this.crackedEggs,
+      shownCrackedEggs: this.shownCrackedEggs,
       hatching: this.hatchery.eggs.length,
       towers: this.towers.length,
       corals: this.corals.length,
@@ -308,6 +318,15 @@ export class Game {
       player: point(this.player.pos),
       enemies: this.enemies.map((e) => point(e.pos)),
     };
+  }
+
+  private get shownCrackedEggs(): number {
+    return this.crackedEggs - this.eggFlight.flying.length;
+  }
+
+  /** 止まっている画面でも進む動き。一時停止中は呼ばない */
+  advanceEffects(deltaTime: number): void {
+    this.eggFlight.update(deltaTime);
   }
 
   get currentWave(): number {
@@ -352,6 +371,8 @@ export class Game {
         this.accumulated -= FIXED_TIMESTEP;
       }
     }
+
+    if (!this._isPaused) this.advanceEffects(elapsed / 1000);
 
     this.draw();
     this.rafId = requestAnimationFrame(this.loop);
@@ -624,6 +645,9 @@ export class Game {
     this.notice = null;
 
     this.crackedEggs += details.crackedEggsEarned;
+    // このコールバックの時点では、最後のウェーブでも isGameClear はまだ false
+    const hasNextWave = waveNumber < this.waveManager.totalWaves;
+    if (hasNextWave) this.launchSavedEggs();
     for (const gi of this.activeGoalIndices) {
       this.goalEggs[gi] = EGGS_PER_GOAL;
     }
@@ -633,9 +657,20 @@ export class Game {
       coral.restore();
     }
 
-    if (!this.waveManager.isGameClear) {
-      this.waveClearPhase = true;
-    }
+    if (hasNextWave) this.waveClearPhase = true;
+  }
+
+  /** 残っている卵を、その卵の場所から上の表示へ飛ばす */
+  private launchSavedEggs(): void {
+    this.eggFlight.start(
+      [...this.activeGoalIndices].flatMap((gi) => {
+        const center = this.mapGrid.spotCenter(
+          this.mapGrid.goalCols[gi],
+          this.mapGrid.goalRow,
+        );
+        return Array.from({ length: this.goalEggs[gi] }, () => center);
+      }),
+    );
   }
 
   private handleEggPlaced(col: number, row: number): void {
@@ -873,12 +908,14 @@ export class Game {
     if (this.damageFlashTimer > 0) this.drawDamageFlash();
 
     this.drawHUD();
+    this.drawEggFlight();
 
     if (this._isPaused && !this.gameOver && !this.waveManager.isGameClear) {
       this.drawPausedOverlay();
     }
     if (
       this.waveClearPhase &&
+      this.eggFlight.flying.length === 0 &&
       !this.gameOver &&
       !this.waveManager.isGameClear
     ) {
@@ -1036,9 +1073,9 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, r.width, 50);
 
-    this.drawHudCrackedEggIcon(ctx, 18, CY, 9);
+    this.drawHudCrackedEggIcon(ctx, HUD_EGG_X, HUD_EGG_Y, 9);
     r.drawText(
-      `×${this.crackedEggs}`,
+      `×${this.shownCrackedEggs}`,
       new Vector2D(31, 30),
       '#c8e88a',
       `bold 15px ${FONT}`,
@@ -1060,6 +1097,18 @@ export class Game {
     // 右のボタン（?・⏸・↩・▶ か「つぎへ」）の分を空ける
     ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 195, CY);
     ctx.restore();
+  }
+
+  /** 前半は普通の卵、後半はかえりかけの卵 */
+  private drawEggFlight(): void {
+    const ctx = this.renderer.context;
+    for (const { from, progress } of this.eggFlight.flying) {
+      const eased = progress * progress * (3 - 2 * progress);
+      const x = from.x + (HUD_EGG_X - from.x) * eased;
+      const y = from.y + (HUD_EGG_Y - from.y) * eased;
+      if (progress < 0.5) this.drawHudEggIcon(ctx, x, y, 9);
+      else this.drawHudCrackedEggIcon(ctx, x, y, 10);
+    }
   }
 
   private drawMiniShark(

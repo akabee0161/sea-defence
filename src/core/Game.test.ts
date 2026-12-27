@@ -359,4 +359,34 @@ describe('Game の操作', () => {
     // 開始位置のそばには別のタコの場所 (4,10) がある
     expect(game.snapshot().nearSpot).toBeNull();
   });
+  it('卵が着くたびに上の表示の数が増え、途中で「つぎへ」を押しても数は正しい', () => {
+    const { game, run } = setup({
+      ...getStage(1),
+      waves: [emptyWave, emptyWave],
+    });
+    game.startNextWave();
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({
+      crackedEggs: 5,
+      shownCrackedEggs: 2,
+    });
+    game.advanceEffects(0.85);
+    expect(game.snapshot().shownCrackedEggs).toBe(3);
+    game.startNextWave();
+    expect(game.snapshot()).toMatchObject({
+      crackedEggs: 5,
+      shownCrackedEggs: 5,
+    });
+  });
+  it('最後のウェーブの後は、ウェーブ終了の画面にならず卵も飛ばない', () => {
+    const { game, run } = setup({ ...getStage(1), waves: [emptyWave] });
+    game.startNextWave();
+    run(0.1);
+    expect(game.isWaveClear).toBe(false);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'clear',
+      crackedEggs: 5,
+      shownCrackedEggs: 5,
+    });
+  });
 });

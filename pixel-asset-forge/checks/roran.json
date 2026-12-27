@@ -1,0 +1,106 @@
+{
+  "unit": "roran",
+  "compose": "compose/roran.json",
+  "body": "male",
+  "head_chars": "",
+  "items": "GHJRkmns",
+  "parts": {
+    "sword": {
+      "weapon": true,
+      "blade": "ij",
+      "moves": true
+    },
+    "sword_hand": {
+      "fist": true,
+      "grips": "sword",
+      "fist_sizes": [
+        "3x2"
+      ],
+      "moves": true
+    },
+    "shield": {
+      "fixed": true
+    },
+    "shield_hand": {
+      "fist": true,
+      "grips": "shield",
+      "fist_sizes": [
+        "3x2"
+      ]
+    },
+    "hair_roran": {
+      "head": true
+    }
+  },
+  "orders": {
+    "down": [
+      "CORE",
+      "hair_roran",
+      "shield_hand",
+      "shield",
+      "sword",
+      "sword_hand"
+    ],
+    "up": [
+      "sword",
+      "shield",
+      "sword_hand",
+      "shield_hand",
+      "CORE",
+      "hair_roran"
+    ],
+    "left": [
+      "sword",
+      "sword_hand",
+      "CORE",
+      "hair_roran",
+      "shield_hand",
+      "shield"
+    ],
+    "right": [
+      "shield_hand",
+      "shield",
+      "CORE",
+      "hair_roran",
+      "sword",
+      "sword_hand"
+    ]
+  },
+  "eyes": {
+    "down": {
+      "x": [
+        14,
+        17
+      ],
+      "y": [
+        11,
+        12
+      ]
+    },
+    "up": null,
+    "left": {
+      "x": [
+        12
+      ],
+      "y": [
+        11,
+        12
+      ]
+    },
+    "right": {
+      "x": [
+        19
+      ],
+      "y": [
+        11,
+        12
+      ]
+    }
+  },
+  "weapon_check": {
+    "depth": [
+      "down"
+    ]
+  },
+  "exceptions": []
+}

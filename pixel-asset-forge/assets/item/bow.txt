@@ -1,0 +1,24 @@
+# type: item
+# size: 16x16
+# light: upper-left
+# bg: transparent
+# map: o=contour i=item_arrowhead_hi j=item_bowstring k=item_arrowhead_shadow
+# map: h=item_shaft_hi w=item_shaft_base s=item_shaft_shadow
+# map: u=item_fletching_hi v=item_fletching_base y=item_fletching_shadow
+# map: a=item_arrowhead_hi b=item_bowstring c=item_arrowhead_shadow K=item_arrowhead_base
+................
+..oooo.....oooo.
+.owwhhoo..oaaKo.
+..ojwwwho..oKco.
+...ojoowwoosoco.
+....ojoowwso.o..
+.....ojooswo....
+......ojsoswo...
+......osjooswo..
+....oosoojoowo..
+..oovso..ojoswo.
+.ouvsvo...ojswo.
+.ovsvo.....ojwo.
+.osvyo......owo.
+..ooo........o..
+................

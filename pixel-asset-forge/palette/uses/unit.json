@@ -1,0 +1,152 @@
+{
+  "blade_hi": {
+    "swatch": "steel_hi",
+    "kind": "blade",
+    "note": "武器の刃・穂先（剣・短剣・斧・槍）（明）"
+  },
+  "blade_base": {
+    "swatch": "steel_base",
+    "kind": "blade",
+    "note": "武器の刃・穂先（剣・短剣・斧・槍）（中）"
+  },
+  "belt_strap": {
+    "swatch": "wood_base",
+    "kind": "ornament",
+    "note": "ベルトの帯"
+  },
+  "legwear_brown": {
+    "swatch": "wood_shadow",
+    "kind": "cloth",
+    "note": "茶色のズボン・靴"
+  },
+  "skin_fair_hi": {
+    "swatch": "skin_hi",
+    "kind": "skin",
+    "note": "明るい肌・拳（素体）（明）"
+  },
+  "skin_fair_base": {
+    "swatch": "skin_base",
+    "kind": "skin",
+    "note": "明るい肌・拳（素体）（中）"
+  },
+  "skin_fair_shadow": {
+    "swatch": "skin_shadow",
+    "kind": "skin",
+    "note": "明るい肌・拳（素体）（暗）"
+  },
+  "clothes_blue_hi": {
+    "swatch": "cloth_hi",
+    "kind": "cloth",
+    "note": "青い服（素体）（明）"
+  },
+  "clothes_blue_base": {
+    "swatch": "cloth_base",
+    "kind": "cloth",
+    "note": "青い服（素体）（中）"
+  },
+  "clothes_blue_shadow": {
+    "swatch": "cloth_shadow",
+    "kind": "cloth",
+    "note": "青い服（素体）（暗）"
+  },
+  "shield_hi": {
+    "swatch": "gold_hi",
+    "kind": "shield",
+    "note": "ロランの盾（明）"
+  },
+  "shield_base": {
+    "swatch": "gold_base",
+    "kind": "shield",
+    "note": "ロランの盾（中）"
+  },
+  "shield_shadow": {
+    "swatch": "gold_shadow",
+    "kind": "shield",
+    "note": "ロランの盾（暗）"
+  },
+  "clothes_bluegrey_base": {
+    "swatch": "bluegrey_coat_base",
+    "kind": "cloth",
+    "note": "ロランの青灰色のコートとズボン（中）"
+  },
+  "clothes_bluegrey_hi": {
+    "swatch": "bluegrey_coat_hi",
+    "kind": "cloth",
+    "note": "ロランの青灰色のコートとズボン（明）"
+  },
+  "clothes_bluegrey_shadow": {
+    "swatch": "bluegrey_coat_shadow",
+    "kind": "cloth",
+    "note": "ロランの青灰色のコートとズボン（暗）"
+  },
+  "hair_smoke_base": {
+    "swatch": "smoke_hair_base",
+    "kind": "hair",
+    "note": "ロランの紫寄りの灰の髪（中）"
+  },
+  "hair_smoke_dark": {
+    "swatch": "smoke_hair_dark",
+    "kind": "hair",
+    "note": "ロランの紫寄りの灰の髪（最暗）"
+  },
+  "hair_smoke_hi": {
+    "swatch": "smoke_hair_hi",
+    "kind": "hair",
+    "note": "ロランの紫寄りの灰の髪（明）"
+  },
+  "hair_smoke_shadow": {
+    "swatch": "smoke_hair_shadow",
+    "kind": "hair",
+    "note": "ロランの紫寄りの灰の髪（暗）"
+  },
+  "skin_pale_base": {
+    "swatch": "pale_base",
+    "kind": "skin",
+    "note": "白い肌・拳（顔に合わせた肌。character-tactics の仲間・主人公・ボルグも使う）（中）"
+  },
+  "skin_pale_deep": {
+    "swatch": "pale_deep",
+    "kind": "skin",
+    "note": "白い肌・拳（ロランの首の行）（濃）"
+  },
+  "skin_pale_hi": {
+    "swatch": "pale_hi",
+    "kind": "skin",
+    "note": "白い肌・拳（顔に合わせた肌。character-tactics の仲間・主人公・ボルグも使う）（明）"
+  },
+  "skin_pale_shadow": {
+    "swatch": "pale_shadow",
+    "kind": "skin",
+    "note": "白い肌・拳（顔に合わせた肌。character-tactics の仲間・主人公・ボルグも使う）（暗）"
+  },
+  "weapon_pommel": {
+    "swatch": "roof_base",
+    "kind": "weapon",
+    "note": "剣の柄頭"
+  },
+  "weapon_shaft_base": {
+    "swatch": "wood_base",
+    "kind": "weapon",
+    "note": "武器の柄・握り・鍔・弓の本体・矢柄（中）"
+  },
+  "weapon_shaft_hi": {
+    "swatch": "wood_hi",
+    "kind": "weapon",
+    "note": "武器の柄・握り・鍔・弓の本体・矢柄（明）"
+  },
+  "weapon_shaft_shadow": {
+    "swatch": "wood_shadow",
+    "kind": "weapon",
+    "note": "武器の柄・握り・鍔・弓の本体・矢柄（暗）"
+  },
+  "helmet_steel_base": {
+    "swatch": "steel_base",
+    "kind": "headgear",
+    "note": "鋼の兜（中）。サンプルの絵には兜が無く、tests/ の被り物の検査（head_cover_check・part_outline・eye_check）が使う"
+  },
+  "eyepatch": {
+    "swatch": "outline",
+    "kind": "ornament",
+    "note": "眼帯（目の部品 E5 の 2x2 の塊）。サンプルの絵には眼帯が無く、tests/test_eye_check.py が使う"
+  }
+}

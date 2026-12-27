@@ -1,4 +1,4 @@
-import { WAVE_DEFS } from '../defs/waveDefs.ts';
+import type { WaveDef } from '../defs/waveDefs.ts';
 import type { EnemyKind } from '../entities/Enemy.ts';
 
 export type { SpawnEntry, WaveDef } from '../defs/waveDefs.ts';
@@ -11,22 +11,24 @@ export type WaveClearCallback = (waveNumber: number) => void;
 
 const SPAWN_INTERVAL = 1.5; // default seconds between spawns
 
-export const TOTAL_WAVES = WAVE_DEFS.length;
-
 export class WaveManager {
   private waveNumber = 0;
   private queueIndex = 0;
   private spawnTimer = 0;
   private phase: 'interval' | 'wave' | 'clear' = 'interval';
-  private allEnemiesSpawnedTimestamp: number | null = null;
+  // 全部出てからの秒数。update で数えるので、止めている間は増えない
+  private sinceAllSpawned: number | null = null;
 
+  private readonly waves: readonly WaveDef[];
   private readonly onSpawn: SpawnCallback;
   private readonly onWaveClear: WaveClearCallback | null;
 
   constructor(
+    waves: readonly WaveDef[],
     onSpawn: SpawnCallback,
     onWaveClear: WaveClearCallback | null = null,
   ) {
+    this.waves = waves;
     this.onSpawn = onSpawn;
     this.onWaveClear = onWaveClear;
   }
@@ -40,7 +42,7 @@ export class WaveManager {
     if (this.phase === 'clear') return;
     if (this.phase === 'interval') return;
 
-    const spawns = WAVE_DEFS[this.waveNumber - 1].spawns;
+    const spawns = this.waves[this.waveNumber - 1].spawns;
     if (this.queueIndex < spawns.length) {
       this.spawnTimer -= deltaTime;
       if (this.spawnTimer <= 0) {
@@ -54,12 +56,11 @@ export class WaveManager {
         this.queueIndex++;
       }
     } else {
-      if (this.allEnemiesSpawnedTimestamp === null) {
-        this.allEnemiesSpawnedTimestamp = performance.now();
-      }
+      this.sinceAllSpawned =
+        this.sinceAllSpawned === null ? 0 : this.sinceAllSpawned + deltaTime;
       if (activeEnemyCount === 0) {
         this.onWaveClear?.(this.waveNumber);
-        if (this.waveNumber >= TOTAL_WAVES) {
+        if (this.waveNumber >= this.waves.length) {
           this.phase = 'clear';
         } else {
           this.phase = 'interval';
@@ -78,12 +79,12 @@ export class WaveManager {
     this.waveNumber++;
     this.queueIndex = 0;
     this.spawnTimer = 0;
-    this.allEnemiesSpawnedTimestamp = null;
+    this.sinceAllSpawned = null;
     this.phase = 'wave';
   }
 
-  getAllEnemiesSpawnedTimestamp(): number | null {
-    return this.allEnemiesSpawnedTimestamp;
+  get secondsSinceAllSpawned(): number | null {
+    return this.sinceAllSpawned;
   }
 
   // ── Public queries ─────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ export class WaveManager {
     return this.waveNumber;
   }
   get totalWaves(): number {
-    return TOTAL_WAVES;
+    return this.waves.length;
   }
   get isInterWave(): boolean {
     return this.phase === 'interval';
@@ -101,25 +102,14 @@ export class WaveManager {
     return this.phase === 'clear';
   }
 
-  /** Aggregated enemy composition of the upcoming wave (empty if no more waves). */
-  get nextWaveEnemies(): { kind: EnemyKind; count: number }[] {
-    const next = this.waveNumber + 1;
-    if (next > TOTAL_WAVES) return [];
-    const counts = new Map<EnemyKind, number>();
-    for (const s of WAVE_DEFS[next - 1].spawns) {
-      counts.set(s.enemyId, (counts.get(s.enemyId) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([kind, count]) => ({ kind, count }));
-  }
-
   /** Per-spawn-cell enemy composition of the upcoming wave. */
   nextWaveEnemiesBySpawn(
     spawnIdx: number,
   ): { kind: EnemyKind; count: number }[] {
     const next = this.waveNumber + 1;
-    if (next > TOTAL_WAVES) return [];
+    if (next > this.waves.length) return [];
     const counts = new Map<EnemyKind, number>();
-    for (const s of WAVE_DEFS[next - 1].spawns) {
+    for (const s of this.waves[next - 1].spawns) {
       if (s.spawnIdx !== spawnIdx) continue;
       counts.set(s.enemyId, (counts.get(s.enemyId) ?? 0) + 1);
     }
@@ -128,7 +118,7 @@ export class WaveManager {
 
   get waveProgress(): number {
     const spawns =
-      this.waveNumber >= 1 ? WAVE_DEFS[this.waveNumber - 1].spawns.length : 0;
+      this.waveNumber >= 1 ? this.waves[this.waveNumber - 1].spawns.length : 0;
     if (spawns === 0) return 0;
     return this.queueIndex / spawns;
   }
@@ -138,6 +128,6 @@ export class WaveManager {
     this.queueIndex = 0;
     this.spawnTimer = 0;
     this.phase = 'interval';
-    this.allEnemiesSpawnedTimestamp = null;
+    this.sinceAllSpawned = null;
   }
 }

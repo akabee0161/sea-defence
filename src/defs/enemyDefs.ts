@@ -3,9 +3,6 @@ export interface EnemyDef {
   radius: number;
   speed: number;
   maxHp: number;
-
-  bodyColor: string;
-  finColor: string;
 }
 
 /**
@@ -18,27 +15,18 @@ export const ENEMY_DEFS = {
     radius: 11,
     speed: 180,
     maxHp: 80,
-
-    bodyColor: '#5dade2',
-    finColor: '#2471a3',
   },
   medium: {
     id: 'medium',
     radius: 17,
     speed: 120,
     maxHp: 320,
-
-    bodyColor: '#f4d03f',
-    finColor: '#b7950b',
   },
   boss: {
     id: 'boss',
     radius: 30,
     speed: 80,
     maxHp: 1200,
-
-    bodyColor: '#e74c3c',
-    finColor: '#922b21',
   },
 } satisfies Record<string, EnemyDef>;
 

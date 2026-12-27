@@ -1,0 +1,342 @@
+{
+  "toy_contour": {
+    "swatch": "sd_outline",
+    "kind": "outline",
+    "note": "toy 型の輪郭。common の contour は使わない"
+  },
+  "toy_ink": {
+    "swatch": "sd_outline",
+    "kind": "toy",
+    "note": "目の瞳・口の線・眉。輪郭と同じ色見本"
+  },
+  "toy_octo_hi": {
+    "swatch": "sd_octo_hi",
+    "kind": "toy",
+    "note": "タコの赤（明）"
+  },
+  "toy_octo_base": {
+    "swatch": "sd_octo_base",
+    "kind": "toy",
+    "note": "タコの赤（中）"
+  },
+  "toy_octo_lo": {
+    "swatch": "sd_octo_lo",
+    "kind": "toy",
+    "note": "タコの赤（暗）"
+  },
+  "toy_coral_hi": {
+    "swatch": "sd_coral_hi",
+    "kind": "toy",
+    "note": "サンゴの桃色（明）"
+  },
+  "toy_coral_base": {
+    "swatch": "sd_coral_base",
+    "kind": "toy",
+    "note": "サンゴの桃色（中）"
+  },
+  "toy_coral_lo": {
+    "swatch": "sd_coral_lo",
+    "kind": "toy",
+    "note": "サンゴの桃色（暗）"
+  },
+  "toy_crab_hi": {
+    "swatch": "sd_crab_hi",
+    "kind": "toy",
+    "note": "カニ・ヤドカリの橙（明）"
+  },
+  "toy_crab_base": {
+    "swatch": "sd_crab_base",
+    "kind": "toy",
+    "note": "カニ・ヤドカリの橙（中）"
+  },
+  "toy_crab_lo": {
+    "swatch": "sd_crab_lo",
+    "kind": "toy",
+    "note": "カニ・ヤドカリの橙（暗）"
+  },
+  "toy_shell_hi": {
+    "swatch": "sd_shell_hi",
+    "kind": "toy",
+    "note": "ヤドカリの貝の紫（明）"
+  },
+  "toy_shell_base": {
+    "swatch": "sd_shell_base",
+    "kind": "toy",
+    "note": "ヤドカリの貝の紫（中）"
+  },
+  "toy_shell_lo": {
+    "swatch": "sd_shell_lo",
+    "kind": "toy",
+    "note": "ヤドカリの貝の紫（暗）"
+  },
+  "toy_shell_dark_hi": {
+    "swatch": "sd_shell_dark_hi",
+    "kind": "toy",
+    "note": "貝の筋・墨の濃い紫（明）"
+  },
+  "toy_shell_dark_base": {
+    "swatch": "sd_shell_dark_base",
+    "kind": "toy",
+    "note": "貝の筋・墨の濃い紫（中）"
+  },
+  "toy_shell_dark_lo": {
+    "swatch": "sd_shell_dark_lo",
+    "kind": "toy",
+    "note": "貝の筋・墨の濃い紫（暗）"
+  },
+  "toy_eel_hi": {
+    "swatch": "sd_eel_hi",
+    "kind": "toy",
+    "note": "ウツボの黄緑（明）"
+  },
+  "toy_eel_base": {
+    "swatch": "sd_eel_base",
+    "kind": "toy",
+    "note": "ウツボの黄緑（中）"
+  },
+  "toy_eel_lo": {
+    "swatch": "sd_eel_lo",
+    "kind": "toy",
+    "note": "ウツボの黄緑（暗）"
+  },
+  "toy_spot_hi": {
+    "swatch": "sd_spot_hi",
+    "kind": "toy",
+    "note": "ウツボの斑点の濃い緑（明）"
+  },
+  "toy_spot_base": {
+    "swatch": "sd_spot_base",
+    "kind": "toy",
+    "note": "ウツボの斑点の濃い緑（中）"
+  },
+  "toy_spot_lo": {
+    "swatch": "sd_spot_lo",
+    "kind": "toy",
+    "note": "ウツボの斑点の濃い緑（暗）"
+  },
+  "toy_hero_hi": {
+    "swatch": "sd_hero_hi",
+    "kind": "toy",
+    "note": "カジキの青（明）"
+  },
+  "toy_hero_base": {
+    "swatch": "sd_hero_base",
+    "kind": "toy",
+    "note": "カジキの青（中）"
+  },
+  "toy_hero_lo": {
+    "swatch": "sd_hero_lo",
+    "kind": "toy",
+    "note": "カジキの青（暗）"
+  },
+  "toy_hero_line_hi": {
+    "swatch": "sd_hero_line_hi",
+    "kind": "toy",
+    "note": "カジキの筋の濃い青（明）"
+  },
+  "toy_hero_line_base": {
+    "swatch": "sd_hero_line_base",
+    "kind": "toy",
+    "note": "カジキの筋の濃い青（中）"
+  },
+  "toy_hero_line_lo": {
+    "swatch": "sd_hero_line_lo",
+    "kind": "toy",
+    "note": "カジキの筋の濃い青（暗）"
+  },
+  "toy_sword_hi": {
+    "swatch": "sd_sword_hi",
+    "kind": "toy",
+    "note": "カジキの剣・泡の白っぽい青（明）"
+  },
+  "toy_sword_base": {
+    "swatch": "sd_sword_base",
+    "kind": "toy",
+    "note": "カジキの剣・泡の白っぽい青（中）"
+  },
+  "toy_sword_lo": {
+    "swatch": "sd_sword_lo",
+    "kind": "toy",
+    "note": "カジキの剣・泡の白っぽい青（暗）"
+  },
+  "toy_belly_hi": {
+    "swatch": "sd_belly_hi",
+    "kind": "toy",
+    "note": "腹の白（明）"
+  },
+  "toy_belly_base": {
+    "swatch": "sd_belly_base",
+    "kind": "toy",
+    "note": "腹の白（中）"
+  },
+  "toy_belly_lo": {
+    "swatch": "sd_belly_lo",
+    "kind": "toy",
+    "note": "腹の白（暗）"
+  },
+  "toy_shark_s_hi": {
+    "swatch": "sd_shark_s_hi",
+    "kind": "toy",
+    "note": "小さいサメの青灰（明）"
+  },
+  "toy_shark_s_base": {
+    "swatch": "sd_shark_s_base",
+    "kind": "toy",
+    "note": "小さいサメの青灰（中）"
+  },
+  "toy_shark_s_lo": {
+    "swatch": "sd_shark_s_lo",
+    "kind": "toy",
+    "note": "小さいサメの青灰（暗）"
+  },
+  "toy_shark_m_hi": {
+    "swatch": "sd_shark_m_hi",
+    "kind": "toy",
+    "note": "中くらいのサメの黄（明）"
+  },
+  "toy_shark_m_base": {
+    "swatch": "sd_shark_m_base",
+    "kind": "toy",
+    "note": "中くらいのサメの黄（中）"
+  },
+  "toy_shark_m_lo": {
+    "swatch": "sd_shark_m_lo",
+    "kind": "toy",
+    "note": "中くらいのサメの黄（暗）"
+  },
+  "toy_stripe_m_hi": {
+    "swatch": "sd_stripe_m_hi",
+    "kind": "toy",
+    "note": "中くらいのサメの縞の茶（明）"
+  },
+  "toy_stripe_m_base": {
+    "swatch": "sd_stripe_m_base",
+    "kind": "toy",
+    "note": "中くらいのサメの縞の茶（中）"
+  },
+  "toy_stripe_m_lo": {
+    "swatch": "sd_stripe_m_lo",
+    "kind": "toy",
+    "note": "中くらいのサメの縞の茶（暗）"
+  },
+  "toy_shark_b_hi": {
+    "swatch": "sd_shark_b_hi",
+    "kind": "toy",
+    "note": "大きいサメの赤紫（明）"
+  },
+  "toy_shark_b_base": {
+    "swatch": "sd_shark_b_base",
+    "kind": "toy",
+    "note": "大きいサメの赤紫（中）"
+  },
+  "toy_shark_b_lo": {
+    "swatch": "sd_shark_b_lo",
+    "kind": "toy",
+    "note": "大きいサメの赤紫（暗）"
+  },
+  "toy_scar_hi": {
+    "swatch": "sd_scar_hi",
+    "kind": "toy",
+    "note": "大きいサメの傷の濃い赤紫（明）"
+  },
+  "toy_scar_base": {
+    "swatch": "sd_scar_base",
+    "kind": "toy",
+    "note": "大きいサメの傷の濃い赤紫（中）"
+  },
+  "toy_scar_lo": {
+    "swatch": "sd_scar_lo",
+    "kind": "toy",
+    "note": "大きいサメの傷の濃い赤紫（暗）"
+  },
+  "toy_egg_hi": {
+    "swatch": "sd_egg_hi",
+    "kind": "toy",
+    "note": "卵・星・題の字の黄（明）"
+  },
+  "toy_egg_base": {
+    "swatch": "sd_egg_base",
+    "kind": "toy",
+    "note": "卵・星・題の字の黄（中）"
+  },
+  "toy_egg_lo": {
+    "swatch": "sd_egg_lo",
+    "kind": "toy",
+    "note": "卵・星・題の字の黄（暗）"
+  },
+  "toy_rock_hi": {
+    "swatch": "sd_rock_hi",
+    "kind": "toy",
+    "note": "岩の灰（明）"
+  },
+  "toy_rock_base": {
+    "swatch": "sd_rock_base",
+    "kind": "toy",
+    "note": "岩の灰（中）"
+  },
+  "toy_rock_lo": {
+    "swatch": "sd_rock_lo",
+    "kind": "toy",
+    "note": "岩の灰（暗）"
+  },
+  "toy_cheek_hi": {
+    "swatch": "sd_cheek_hi",
+    "kind": "toy",
+    "note": "ほおの桃色（明）"
+  },
+  "toy_cheek_base": {
+    "swatch": "sd_cheek_base",
+    "kind": "toy",
+    "note": "ほおの桃色（中）"
+  },
+  "toy_cheek_lo": {
+    "swatch": "sd_cheek_lo",
+    "kind": "toy",
+    "note": "ほおの桃色（暗）"
+  },
+  "toy_pale_hi": {
+    "swatch": "sd_pale_hi",
+    "kind": "toy",
+    "note": "吸盤・サンゴの先の薄い桃色（明）"
+  },
+  "toy_pale_base": {
+    "swatch": "sd_pale_base",
+    "kind": "toy",
+    "note": "吸盤・サンゴの先の薄い桃色（中）"
+  },
+  "toy_pale_lo": {
+    "swatch": "sd_pale_lo",
+    "kind": "toy",
+    "note": "吸盤・サンゴの先の薄い桃色（暗）"
+  },
+  "toy_mouth": {
+    "swatch": "sd_mouth",
+    "kind": "toy",
+    "note": "口の中の濃い赤"
+  },
+  "toy_crack": {
+    "swatch": "sd_crack",
+    "kind": "toy",
+    "note": "卵のひびの茶"
+  },
+  "toy_white": {
+    "swatch": "sd_white",
+    "kind": "toy",
+    "note": "白目・歯・光の白"
+  },
+  "toy_weed_hi": {
+    "swatch": "sd_weed_hi",
+    "kind": "toy",
+    "note": "巣の海藻（明）"
+  },
+  "toy_weed_base": {
+    "swatch": "sd_weed_base",
+    "kind": "toy",
+    "note": "巣の海藻（中）"
+  },
+  "toy_weed_lo": {
+    "swatch": "sd_weed_lo",
+    "kind": "toy",
+    "note": "巣の海藻（暗）"
+  }
+}

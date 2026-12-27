@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A plank bridge across river_v, with the same two-pixel dirt bank.
+# map: g=ground_grass_base a=ground_grass_hi b=ground_dirt_base
+# map: h=water_surface_hi w=water_surface_base d=water_surface_shadow
+# map: o=contour p=building_wood_hi q=building_wood_base r=building_wood_shadow t=building_wood_dark
+ggbbdwwwwwwdbbgg
+ggbbdwwwwwwdbbgg
+gabbdwhhwwwdbbgg
+ggbbdwwwwwwdbbgg
+ggbbdddwwwwdbbgg
+ggbbdwwwwwwdbbgg
+gpptpptpptpptppg
+gqqtqqtqqtqqtqqg
+gqqtqqtqqtqqtqqg
+grrtrrtrrtrrtrrg
+goooooooooooooog
+ggbbddddddddbbgg
+ggbbdwwwhhwdbbgg
+ggbbdwwwwwwdbbga
+ggbbdwwwwwwdbbgg
+ggbbdwwwwwwdbbgg

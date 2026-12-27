@@ -1,3 +1,4 @@
+import { drawSprite } from '../art/sprites.ts';
 import type { Renderer } from '../core/Renderer.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import type { Enemy } from './Enemy.ts';
@@ -58,6 +59,6 @@ export class Bullet extends GameObject {
 
   draw(renderer: Renderer): void {
     if (!this.active) return;
-    renderer.drawCircle(this.position, BULLET_RADIUS, '#2c1654', '#1a0a2e', 1);
+    drawSprite(renderer.context, 'fx_ink', this.position.x, this.position.y);
   }
 }

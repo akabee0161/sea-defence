@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A boulder. Same stone ramp as the castle and the mountains, lit from the
+# upper left, with the cast shadow on the grass below it.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow o=contour
+# map: n=rock_base t=rock_hi m=rock_shadow
+gggggggggggggggg
+ggaagggggggggggg
+gggggggggssggggg
+gggggggggggggggg
+gggggggggggggggg
+ggggggoooogggggg
+ggggoottttoogggg
+gggottttnnnogggg
+ggottttnnnnnoggg
+ggonnnmmmmmmoggg
+ggonnnmmmmmmoggg
+gggonnnmmmmmoggg
+gggommmmmmmmoggg
+ggggoooooooogggg
+ggggssssssssgggg
+gggggggggggggggg

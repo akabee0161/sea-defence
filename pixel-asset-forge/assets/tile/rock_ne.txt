@@ -1,0 +1,25 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A rocky patch - five rocks of about the same size with loose stones between them.
+# One big boulder, and a big rock with smaller ones piled against it, both read as a single
+# out of place rock. Rocks of one size spread over the cell read as rough ground instead.
+# Same stone ramp as the single tile rock and the castle, lit from the upper left.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow o=contour
+# map: t=rock_hi n=rock_base m=rock_shadow k=rock_dark
+ggaagggggggggggg
+gggggggggggggggg
+gggggggggggggggg
+gggggooooggggggg
+gggoottnmooggggg
+ggottttnmmosgggg
+gotttttkmmmogggg
+gonnnnnkmmmosgga
+onnnnnnkmmmmoggg
+onnnnnnkmmmmosgg
+gonnnnnkmmmossgg
+goonnnnkmmoosggg
+ggsooooooosssggg
+ooggsssssssggggg
+nmoogggggggggggg
+nmmosggggggggggg

@@ -1,0 +1,26 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A well for a village square. The first version was a bare ring with a bar
+# over it and read as a bucket with a handle; the little gabled roof is what
+# says "well" at this size.
+# map: g=ground_grass_base s=ground_grass_shadow o=contour
+# map: r=well_roof_hi f=well_roof_base
+# map: n=well_stone_base t=well_stone_hi m=well_stone_shadow k=well_stone_dark
+# map: w=furniture_wood_base b=furniture_wood_shadow
+ggssgggggggggggg
+gggggggooggggggg
+ggggggorrogggssg
+gggggorrffoggggg
+ggggorrrfffogggg
+gggorrrrffffoggg
+gggooooooooooggg
+ggggwgggggggbggg
+ggggwgggggggbggg
+gggottttttttoggg
+gggotkkkkkkmoggg
+gggotkkkkkkmoggg
+gggonnnnnnnnoggg
+gggommmmmmmmoggg
+ggggoooooooogggg
+ggggssssssssgggg

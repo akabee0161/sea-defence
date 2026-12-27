@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A runner down a hall. Lit edge on the left, shadowed edge on the right, gold
+# trim inside both, and a lozenge every 8 rows so the motif survives repeating.
+# map: f=ground_floor_base c=fabric_red_base r=fabric_red_hi p=fabric_red_shadow
+# map: y=fabric_trim_base l=fabric_trim_hi
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffrycccyycccypff
+ffryccyllyccypff
+ffrycccyycccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffryccccccccypff
+ffrycccyycccypff
+ffryccyllyccypff
+ffrycccyycccypff
+ffryccccccccypff
+ffryccccccccypff

@@ -25,6 +25,7 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - name: プレビューに上げる（本番には出さない）
         run: npx wrangler preview --name develop --json

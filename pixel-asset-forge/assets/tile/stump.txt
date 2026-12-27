@@ -1,0 +1,25 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A cut stump. The first version was a straight-sided block with a flat dark
+# band under it and read as a wooden crate on the map; this one narrows the top
+# face at front and back so it reads as a round cut, and the rings run all the
+# way across it.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow o=contour
+# map: w=tree_trunk_base v=tree_trunk_hi b=tree_trunk_shadow x=tree_trunk_dark
+gggggggggggggggg
+gggggggggggggggg
+ggggggggggggaagg
+gggggggggggggggg
+gggggggggggggggg
+gggssggggggggggg
+gggggggggggggggg
+gggggooooooggggg
+ggggovvvvvvogggg
+gggovwwbbwwvoggg
+gggovwwbbwwvoggg
+ggggovvvvvvogggg
+ggggobbbbbbogggg
+ggggobbxxbbogggg
+gggggooooooggggg
+gggggssssssggggg

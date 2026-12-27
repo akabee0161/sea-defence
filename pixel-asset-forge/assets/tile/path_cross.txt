@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A crossroads. The four inner corners are flared by one pixel on rows 2 and
+# 13, because a hard right angle there reads as a cut rather than as ground.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow
+# map: d=ground_dirt_base h=ground_dirt_hi k=ground_dirt_shadow
+gggddddddddddgaa
+gggdddkkdddddggg
+ggddddddddddddgg
+dddddddddddddddd
+dddddddddhhddddd
+dddddddddddddddd
+dddkkddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+ddddddddddddhhdd
+dddddddddddddddd
+ddddddkkdddddddd
+dddddddddddddddd
+ggddddddddddddgg
+sggddddddddddggg
+gggddddddddddggg

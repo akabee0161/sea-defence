@@ -1,0 +1,2 @@
+# from: sand_ns.txt
+# transform: rotate_cw

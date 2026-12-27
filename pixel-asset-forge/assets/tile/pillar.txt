@@ -1,0 +1,24 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A stone column with a capital and a base, for breaking up a wide hall. The
+# shaft is narrower than either end, and the cast shadow falls to the lower
+# right to agree with the rest of the set.
+# map: f=ground_floor_base h=ground_floor_hi s=ground_floor_shadow k=ground_floor_dark o=contour
+# map: n=building_stone_base t=building_stone_hi m=building_stone_shadow d=building_stone_dark
+ssssssssssssssss
+shhhoooooooohhhh
+shffotnnnnmoffff
+shffommmmmdoffff
+shfffotnnmofffff
+shfffotnnmofffff
+shfffotnnmofffff
+shfffotnnmofffff
+sssssotnnmosssss
+hhhhsotnnmohshhh
+ffffsotnnmofshff
+ffffsotnnmofshff
+ffffsotnnmofshff
+ffffotnnnnmoshff
+ffffonnnnnmoshff
+ffffommmmmdokkff

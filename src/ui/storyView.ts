@@ -61,5 +61,4 @@ export function openStory(id: StoryId, onEnd: () => void): void {
   telling = { pages: STORIES[id], index: 0, onEnd };
   render(STORIES[id][0]);
   showOverlay('story');
-  element('story').focus();
 }

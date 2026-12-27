@@ -37,14 +37,31 @@ function dropEarlyClick(event: Event): void {
   event.preventDefault();
 }
 
+/** Enter の押しっぱなしで、切り替わった先のボタンまで押さない */
+function dropRepeatedEnter(event: KeyboardEvent): void {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
+}
+
+/** 開いたとき、キーボードで最初に選ばれている物 */
+function firstFocus(overlay: HTMLElement): HTMLElement | null {
+  if (overlay.tabIndex >= 0) return overlay; // 話は、画面全体が「次へ」
+  return (
+    overlay.querySelector<HTMLElement>('button.next') ??
+    overlay.querySelector<HTMLElement>('button.primary') ??
+    overlay.querySelector<HTMLElement>('button:enabled')
+  );
+}
+
 /** 1 枚だけ出す。null ならすべて閉じる。出している間は上のボタンを inert にする */
 export function showOverlay(id: OverlayId | null): void {
-  if (!listening) {
+  const isFirst = !listening;
+  if (isFirst) {
     listening = true;
-    document
-      .getElementById('game-wrapper')
-      ?.addEventListener('click', dropEarlyClick, true);
+    const wrapper = document.getElementById('game-wrapper');
+    wrapper?.addEventListener('click', dropEarlyClick, true);
+    wrapper?.addEventListener('keydown', dropRepeatedEnter, true);
   }
+  const opener = current === 'help' ? 'btn-help' : 'btn-pause';
   current = id;
   openedAt = performance.now();
   for (const overlay of document.querySelectorAll<HTMLElement>('.overlay')) {
@@ -53,4 +70,13 @@ export function showOverlay(id: OverlayId | null): void {
   // 画面の下に隠れたボタンを、キーボードでも押せないようにする
   const topBar = document.getElementById('top-bar');
   if (topBar) topBar.inert = id !== null;
+
+  // 開いて最初の画面で選ぶと、指で遊ぶ人にも選択中の枠が見えてしまう
+  if (isFirst) return;
+  const overlay = id && document.getElementById(id);
+  const target = overlay
+    ? firstFocus(overlay)
+    : document.getElementById(opener);
+  // 低い画面で、下のボタンまで勝手に送られて先頭が隠れないようにする
+  target?.focus({ preventScroll: true });
 }

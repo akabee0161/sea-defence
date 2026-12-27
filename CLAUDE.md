@@ -14,18 +14,19 @@
 幼児向け海テーマのタワーディフェンス。敵＝サメ、タワー＝タコ、壁＝珊瑚、守るもの＝卵。
 
 - **マップ**：8×13 タイル（`TILE_SIZE = 50px`）。上部 50px は HUD バー（`GRID_OFFSET_Y = 50`）。canvas は 400×700px。
-- **経路**：5本の独立したジグザグ経路（`MAP_DEF.paths` in mapDefs.ts）。最初は経路0のみ有効。
+- **経路**：5本の独立したジグザグ経路（`REEF_MAP.paths` in mapDefs.ts）。最初は経路0のみ有効。
 - **資源**：通常卵（HP）とひび割れ卵（建設コスト）の2種。Wave クリアでひび割れ卵が増える。
 - **タワー**：Octopus（射撃・弾丸使用）/ Crab（パトロール＋爪攻撃）/ HermitCrab（出現＋攻撃）/ Eel（伸び噛み）の4種。Crab/HermitCrab/Eel は弾丸不使用（近接攻撃）。
 - **CoralWall**：`TowerKind` に含まれない独立エンティティ。敵を**完全停止**（速度倍率 0）させ、接触ダメージを受ける（30/秒、HP 150）。Wave クリア時に自動復活。
-- **プレイヤー**：画面下中央のソードフィッシュ（カジキ）。タップで移動、敵タップでダッシュ攻撃（威力50、クールダウン2秒）。
-- **設置**：2秒長押しで設置（コスト: ひび割れ卵1個）。
-- **フロー**：ビルドフェーズ → Wave → Wave クリア後に卵を右端のゴールタップで経路追加 → 繰り返し（5Wave でクリア）。
+- **プレイヤー**：画面下中央のソードフィッシュ（カジキ）。海のタップで移動、サメのタップでそのサメへ突進（威力50、クールダウン2秒）。
+- **設置**：空いている置き場所は白い点。カジキが 75px 以内に来た 1 か所だけ影絵になり、影絵をタップすると置く。白い点のタップはそこへ近づくだけ。1秒で仲間が生まれる（コスト: ひび割れ卵1個）。タップの優先順はサメ → 置き場所 → 移動（`core/tapAction.ts`）。
+- **フロー**：ビルドフェーズ → Wave → Wave クリア後に下の端のゴールをタップして経路追加 → 繰り返し（5Wave でクリア）。
 
 ## 開発コマンド
 
 ```bash
 npm run dev      # 開発サーバー → http://localhost:5173
+npm test         # Vitest
 npm run build    # 本番ビルド（out/play/sea-defence/ へ出力）
 npm run preview  # 本番ビルドのプレビュー
 npm run lint     # Biome lint チェック（src/ 対象）
@@ -42,14 +43,14 @@ npm run format   # Biome フォーマット自動修正（src/ 対象）
 - `noUnusedLocals` / `noUnusedParameters` が有効。未使用の変数・引数はビルドエラーになる。
 - **デプロイパス**：Vite `base` は `/play/sea-defence/` 固定(ankardo.com上でCloudflare Workersがこのパスにルーティング)。静的アセット参照時に注意。
 - ゲームループは固定タイムステップ（`FIXED_TIMESTEP = 1000/60`）。`update()` は常に `dt = 1/60` で呼ばれる。
-- 経路・スポーン・ゴール列・設置スポットはすべて `mapDefs.ts` の `MAP_DEF` のみで管理。新規追加時はここだけ編集すれば足りる。
-- `Tower.ts`（1171行）と `Game.ts`（1362行）は意図的に大きい。グローバルの800行制限の例外として扱う。
-- テストフレームワーク未導入。グローバルの TDD/80%カバレッジルールは本プロジェクトでは適用外。
+- ステージのデータは `defs/stageDefs.ts`（マップ・ウェーブ・最初のひび割れ卵）。経路・出口・ゴール列・置き場所は `mapDefs.ts`、ウェーブは `waveDefs.ts`。8×13 の並びは全ステージ共通の `GRID`。データの正しさは `level/validateStage.ts` のテストで確かめる。
+- `Tower.ts`（約1200行）と `Game.ts`（約1300行）は意図的に大きい。グローバルの800行制限の例外として扱う。
+- テスト：ルール（タップの判定・孵化・ステージのデータ・`Game` の操作）は Vitest。`Game` のテストは `test/fakeCanvas.ts` を使う。描画はテストせず、ブラウザで目で見て確かめる。
 
 ## ブランチとプレビュー
 
 - 機能ブランチから `develop` への PR を最初に作る。`develop` にマージすると、Cloudflare Access の受付の後ろに確認用のプレビューが固定の URL に自動で上がる（`.github/workflows/preview.yml`）
 - 本番に出すときは、`develop` から `main` への PR をマージする（`deploy.yml` が本番に出す）
 - `preview.yml` は `develop` への push だけで動き、`wrangler deploy` は書かない。`wrangler.toml` の `preview_urls = true` は確認用プレビューのためで、本番の `workers.dev` は開かない
-- このリポジトリにはテストがないため、`preview.yml` は共通のひな形の `npm test` を `npm run lint` に置き換えている（`deploy.yml` と同じ手順）
+- `preview.yml` と `deploy.yml` は、どちらも `lint` → `test` → `build` の順に流す
 - `develop` ができるまでの最初の PR（プレビューの導入そのもの）だけは `main` に向ける

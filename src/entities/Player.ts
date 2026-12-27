@@ -9,6 +9,7 @@ const ANGLE_LERP = 10; // smoothing for facing-angle changes
 
 const COOLDOWN_GAUGE_R = 12; // px — radius of attack cooldown ring
 const COOLDOWN_GAUGE_OY = 50; // px above player center
+const COOLDOWN_GAUGE_MIN_Y = 64; // これより上は画面の上の表示に隠れる
 
 const COLOR_DARK = '#0d2842';
 const COLOR_BACK = '#1f4d78';
@@ -95,12 +96,24 @@ export class Player extends GameObject {
     this.animTime += deltaTime * (4 + this.speedNorm * 10);
   }
 
-  drawCooldown(renderer: Renderer, progress: number): void {
+  drawCooldown(renderer: Renderer, progress: number, highlight = false): void {
     const ctx = renderer.context;
     const cx = this.position.x;
-    const cy = this.position.y - COOLDOWN_GAUGE_OY;
+    const above = this.position.y - COOLDOWN_GAUGE_OY;
+    const cy =
+      above < COOLDOWN_GAUGE_MIN_Y
+        ? this.position.y + COOLDOWN_GAUGE_OY
+        : above;
     const startAngle = -Math.PI / 2;
     ctx.save();
+    if (highlight) {
+      // 待ち始めでも見えるように、黄色い 1 周の輪を敷く
+      ctx.beginPath();
+      ctx.arc(cx, cy, COOLDOWN_GAUGE_R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.8)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
     ctx.beginPath();
     ctx.arc(
       cx,
@@ -109,8 +122,8 @@ export class Player extends GameObject {
       startAngle,
       startAngle + Math.PI * 2 * progress,
     );
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = highlight ? '#ffe066' : '#ffffff';
+    ctx.lineWidth = highlight ? 4 : 2;
     ctx.lineCap = 'round';
     ctx.stroke();
     ctx.restore();

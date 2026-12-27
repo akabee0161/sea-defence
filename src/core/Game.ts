@@ -1,31 +1,28 @@
 import { ENEMY_DEFS } from '../defs/enemyDefs.ts';
 import type { PlacementSpot } from '../defs/mapDefs.ts';
+import type { StageDef } from '../defs/stageDefs.ts';
 import { Bullet } from '../entities/Bullet.ts';
 import { CoralWall } from '../entities/CoralWall.ts';
 import { EATING_INTERVAL, Enemy, type EnemyKind } from '../entities/Enemy.ts';
 import { Particle } from '../entities/Particle.ts';
 import { Player } from '../entities/Player.ts';
 import { createTower, type Tower, TowerKind } from '../entities/Tower.ts';
-import {
-  GOAL_COLS,
-  GOAL_ROW,
-  INITIAL_GOAL_IDX,
-  MapGrid,
-  TILE_SIZE,
-} from '../level/MapGrid.ts';
+import { MapGrid, TILE_SIZE } from '../level/MapGrid.ts';
 import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
-import { HOLD_DURATION, InputHandler } from './InputHandler.ts';
+import { Hatchery } from './Hatchery.ts';
+import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
 import { ScoreManager } from './ScoreManager.ts';
+import { getSilhouette } from './silhouette.ts';
+import { decideTap } from './tapAction.ts';
 import { WaveManager } from './WaveManager.ts';
 
 const FIXED_TIMESTEP = 1000 / 60;
 const MAX_ACCUMULATED = FIXED_TIMESTEP * 5;
 
 const EGGS_PER_GOAL = 3;
-const INITIAL_CRACKED_EGGS = 3;
 
 const DAMAGE_FLASH_DURATION = 0.4;
 const ATTACK_COOLDOWN = 2.0;
@@ -34,14 +31,55 @@ const ATTACK_SPEED = 600;
 const ATTACK_HIT_DIST = 8;
 const CORAL_BLOCK_RADIUS = 28;
 const CORAL_DAMAGE_PER_SECOND = 30;
-const PLAYER_PREVIEW_RADIUS = 75;
-const PREVIEW_ALPHA = 0.4;
+const NOTICE_DURATION = 1.5;
+const COOLDOWN_FLASH_DURATION = 0.3;
+// 影絵を出す（＝置ける）カジキとの距離
+const NEAR_SPOT_DIST = 75;
+// 置き場所へ近づくとき、影絵に重ならないように手前で止まる距離
+const APPROACH_STOP_DIST = 45;
+// 影絵をタップしたとみなす、中心からの距離（カニの爪先が隣のマスにはみ出すため）
+const SILHOUETTE_TAP_RADIUS = 34;
+// カジキを動かせる範囲（画面の端と上の表示に隠れないように）
+const PLAYER_MIN_X = 20;
+const PLAYER_MAX_X = 380;
+const PLAYER_MIN_Y = 70;
+const PLAYER_MAX_Y = 680;
 
 const PARTICLES_HIT = 5;
 const PARTICLES_KILL = 8;
 
 const COLOR_HIT = '#6c3483';
 const COLOR_KILL = '#4a235a';
+
+const FONT = '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif';
+
+// 出口に出す、次に来るサメの枠
+const SPAWN_PILL_W = 46;
+const SPAWN_PILL_Y = 52;
+const SPAWN_PILL_ROW_H = 18;
+const SPAWN_PILL_PAD = 2;
+
+export type GamePhase =
+  | 'build'
+  | 'wave'
+  | 'waveClear'
+  | 'eggPlacing'
+  | 'gameOver'
+  | 'clear';
+
+export interface GameSnapshot {
+  phase: GamePhase;
+  crackedEggs: number;
+  hatching: number;
+  towers: number;
+  corals: number;
+  dashing: boolean;
+  notice: string | null;
+  /** 影絵を出している置き場所 */
+  nearSpot: { col: number; row: number } | null;
+  player: { x: number; y: number };
+  enemies: { x: number; y: number }[];
+}
 
 export class Game {
   private readonly renderer: Renderer;
@@ -64,9 +102,10 @@ export class Game {
   private attackCooldown = 0;
   private isPlayerAttacking = false;
 
-  private goalEggs = [EGGS_PER_GOAL, 0, 0, 0, 0] as number[];
-  private crackedEggs = INITIAL_CRACKED_EGGS;
-  private activeGoalIndices = new Set<number>([INITIAL_GOAL_IDX]);
+  private readonly stage: StageDef;
+  private goalEggs: number[] = [];
+  private crackedEggs = 0;
+  private activeGoalIndices = new Set<number>();
 
   private get playerHp(): number {
     let total = 0;
@@ -80,8 +119,12 @@ export class Game {
 
   private _isPaused = false;
 
-  private previewSpot: PlacementSpot | null = null;
-  private previewSpawn: number | null = null;
+  private readonly hatchery = new Hatchery();
+  private notice: string | null = null;
+  /** タップで選んだ置き場所。そばにいる間は、一番近い場所より優先する */
+  private focusSpot: PlacementSpot | null = null;
+  private noticeTimer = 0;
+  private cooldownFlashTimer = 0;
 
   private damageFlashTimer = 0;
 
@@ -94,14 +137,17 @@ export class Game {
   private rafId = 0;
   private running = false;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, stage: StageDef) {
+    this.stage = stage;
     this.renderer = new Renderer(canvas);
-    this.mapGrid = new MapGrid();
+    this.mapGrid = new MapGrid(stage.map);
+    this.resetEggs();
     this.bulletPool = new ObjectPool<Bullet>(() => new Bullet());
     this.particlePool = new ObjectPool<Particle>(() => new Particle());
     this.scoreManager = new ScoreManager();
 
     this.waveManager = new WaveManager(
+      stage.waves,
       (kind: EnemyKind, spawnIdx: number) => {
         this.spawnEnemy(kind, spawnIdx);
       },
@@ -113,27 +159,10 @@ export class Game {
     this.playerHome = new Vector2D(canvas.width / 2, canvas.height - 80);
     this.player = new Player(this.playerHome.x, this.playerHome.y);
 
-    this.inputHandler = new InputHandler(canvas, this.renderer, this.mapGrid, {
-      getPreviewSpot: () => this.previewSpot,
-      getCrackedEggs: () => this.crackedEggs,
-      isEggPlacing: () => this.eggPlacingPhase,
-      isInterWave: () => this.waveManager.isInterWave,
-      isPlayerAttacking: () => this.isPlayerAttacking,
-      hasAttackCooldown: () => this.attackCooldown > 0,
-
-      onEggPlaced: (col, row) => {
-        this.handleEggPlaced(col, row);
-      },
-      onBuildComplete: (spot) => {
-        this.placeAtSpot(spot);
-      },
-      onPlayerMove: (x, y) => {
-        this.player.setTarget(x, y);
-      },
-      onAttack: () => {
-        const target = this.findNearestEnemy();
-        if (target) this.startAttack(target);
-      },
+    this.inputHandler = new InputHandler(canvas, this.renderer, {
+      acceptsInput: () => this.acceptsInput(),
+      onTap: (point) => this.handleTap(point),
+      onDrag: (point) => this.handleDrag(point),
     });
   }
 
@@ -155,9 +184,7 @@ export class Game {
   }
 
   restart(): void {
-    this.goalEggs = [EGGS_PER_GOAL, 0, 0, 0, 0];
-    this.crackedEggs = INITIAL_CRACKED_EGGS;
-    this.activeGoalIndices = new Set([INITIAL_GOAL_IDX]);
+    this.resetEggs();
     this.mapGrid.reset();
     this.eggPlacingPhase = false;
     this.waveClearPhase = false;
@@ -165,8 +192,11 @@ export class Game {
     this._isPaused = false;
     this.accumulated = 0;
     this.damageFlashTimer = 0;
-    this.previewSpot = null;
-    this.previewSpawn = null;
+    this.hatchery.clear();
+    this.focusSpot = null;
+    this.notice = null;
+    this.noticeTimer = 0;
+    this.cooldownFlashTimer = 0;
     this.lastWaveScoreDetails = null;
 
     this.enemies = [];
@@ -185,14 +215,52 @@ export class Game {
     this.isPlayerAttacking = false;
   }
 
+  private resetEggs(): void {
+    const { goalCols, initialGoalIdx } = this.mapGrid;
+    this.goalEggs = goalCols.map((_, i) =>
+      i === initialGoalIdx ? EGGS_PER_GOAL : 0,
+    );
+    this.crackedEggs = this.stage.initialCrackedEggs;
+    this.activeGoalIndices = new Set([initialGoalIdx]);
+  }
+
   startNextWave(): void {
     if (this.waveClearPhase) {
       this.waveClearPhase = false;
-      this.eggPlacingPhase = true;
+      // 開いていない卵の場所があるときだけ、場所を選ぶ
+      this.eggPlacingPhase = this.mapGrid.goalCols.some(
+        (_, gi) => !this.activeGoalIndices.has(gi),
+      );
       return;
     }
 
     this.waveManager.startWave();
+  }
+
+  get phase(): GamePhase {
+    if (this.gameOver) return 'gameOver';
+    if (this.waveManager.isGameClear) return 'clear';
+    if (this.waveClearPhase) return 'waveClear';
+    if (this.eggPlacingPhase) return 'eggPlacing';
+    return this.waveManager.isInterWave ? 'build' : 'wave';
+  }
+
+  /** 今の状態の写し（テスト用） */
+  snapshot(): GameSnapshot {
+    const near = this.findNearSpot();
+    const point = ({ x, y }: Vector2D) => ({ x, y });
+    return {
+      phase: this.phase,
+      crackedEggs: this.crackedEggs,
+      hatching: this.hatchery.eggs.length,
+      towers: this.towers.length,
+      corals: this.corals.length,
+      dashing: this.isPlayerAttacking,
+      notice: this.notice,
+      nearSpot: near && { col: near.col, row: near.row },
+      player: point(this.player.pos),
+      enemies: this.enemies.map((e) => point(e.pos)),
+    };
   }
 
   get currentWave(): number {
@@ -245,8 +313,9 @@ export class Game {
   // ── Update ─────────────────────────────────────────────────────────────────
 
   update(deltaTime: number): void {
-    // 0. 長押しタイマー更新（InputHandler に委譲）
-    this.inputHandler.update(deltaTime);
+    // 0. 孵った卵から仲間を出す
+    for (const spot of this.hatchery.update(deltaTime)) this.spawnAlly(spot);
+    this.updateTimers(deltaTime);
 
     // 1. ウェーブマネージャ更新（スポーン発生）
     this.waveManager.update(deltaTime, this.enemies.length);
@@ -424,9 +493,6 @@ export class Game {
     if (this.attackCooldown > 0) {
       this.attackCooldown = Math.max(0, this.attackCooldown - deltaTime);
     }
-
-    // 10. 近接プレビュー更新
-    this.updatePreview();
   }
 
   // ── Spawn / wave helpers ───────────────────────────────────────────────────
@@ -444,7 +510,10 @@ export class Game {
 
     for (const gi of this.activeGoalIndices) {
       if (this.goalEggs[gi] <= 0) continue;
-      const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+      const goalCell = {
+        col: this.mapGrid.goalCols[gi],
+        row: this.mapGrid.goalRow,
+      };
       const cells = findPath(spawnCell, goalCell, (c, r) =>
         this.mapGrid.isPathTile(c, r),
       );
@@ -459,7 +528,10 @@ export class Game {
 
     if (!bestWaypoints) {
       for (const gi of this.activeGoalIndices) {
-        const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+        const goalCell = {
+          col: this.mapGrid.goalCols[gi],
+          row: this.mapGrid.goalRow,
+        };
         const cells = findPath(spawnCell, goalCell, (c, r) =>
           this.mapGrid.isPathTile(c, r),
         );
@@ -488,6 +560,7 @@ export class Game {
       spawnCompletedAt,
     );
     this.lastWaveScoreDetails = details;
+    this.notice = null;
 
     this.crackedEggs += details.crackedEggsEarned;
     for (const gi of this.activeGoalIndices) {
@@ -505,10 +578,10 @@ export class Game {
   }
 
   private handleEggPlaced(col: number, row: number): void {
-    const goalCols = GOAL_COLS;
+    const goalCols = this.mapGrid.goalCols;
     for (let gi = 0; gi < goalCols.length; gi++) {
       if (this.activeGoalIndices.has(gi)) continue;
-      if (row === GOAL_ROW && col === goalCols[gi]) {
+      if (row === this.mapGrid.goalRow && col === goalCols[gi]) {
         this.activeGoalIndices.add(gi);
         this.goalEggs[gi] = EGGS_PER_GOAL;
         this.eggPlacingPhase = false;
@@ -539,7 +612,10 @@ export class Game {
     for (const gi of this.activeGoalIndices) {
       if (gi === enemy.currentGoalIdx) continue;
       if (this.goalEggs[gi] <= 0) continue;
-      const goalCell = { col: GOAL_COLS[gi], row: GOAL_ROW };
+      const goalCell = {
+        col: this.mapGrid.goalCols[gi],
+        row: this.mapGrid.goalRow,
+      };
       const cells = findPath(startCell, goalCell, (c, r) =>
         this.mapGrid.isPathTile(c, r),
       );
@@ -557,68 +633,121 @@ export class Game {
     }
   }
 
-  /**
-   * マーリンの近接プレビューを更新する。
-   * 建設スポットとスポーン警告のどちらか近い方を選択する。
-   */
-  private updatePreview(): void {
-    let bestSpot: PlacementSpot | null = null;
-    let bestSpotDist = Infinity;
-    if (!this.eggPlacingPhase && this.crackedEggs >= 1) {
-      for (const spot of this.mapGrid.allSpots) {
-        if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
-        const center = this.mapGrid.spotCenter(spot.col, spot.row);
-        const d = this.player.pos.distanceTo(center);
-        if (d < bestSpotDist) {
-          bestSpot = spot;
-          bestSpotDist = d;
-        }
-      }
+  // ── Input ──────────────────────────────────────────────────────────────────
+
+  private acceptsInput(): boolean {
+    if (this._isPaused) return false;
+    const { phase } = this;
+    return phase === 'build' || phase === 'wave' || phase === 'eggPlacing';
+  }
+
+  /** @returns ドラッグでカジキを付いてこさせるなら true */
+  private handleTap(point: Vector2D): boolean {
+    const { col, row } = this.mapGrid.pixelToGrid(point);
+    if (this.eggPlacingPhase) {
+      this.handleEggPlaced(col, row);
+      return false;
     }
 
-    let bestSpawn: number | null = null;
-    let bestSpawnDist = Infinity;
-    const spawnVisible =
-      this.waveManager.isInterWave &&
-      !this.eggPlacingPhase &&
-      !this.gameOver &&
-      !this.waveManager.isGameClear &&
-      this.waveManager.nextWaveEnemies.length > 0;
-    if (spawnVisible) {
-      const cells = this.mapGrid.spawnCells;
-      for (let i = 0; i < cells.length; i++) {
-        if (this.waveManager.nextWaveEnemiesBySpawn(i).length === 0) continue;
-        const center = this.mapGrid.tileCenter(cells[i].col, cells[i].row);
-        const d = this.player.pos.distanceTo(center);
-        if (d < bestSpawnDist) {
-          bestSpawn = i;
-          bestSpawnDist = d;
-        }
-      }
-    }
+    const nearSpot = this.findNearSpot();
+    const action = decideTap(point, {
+      enemies: this.enemies,
+      canDash: !this.isPlayerAttacking && this.attackCooldown <= 0,
+      freeSpot: this.findTappedSpot(point, nearSpot),
+      nearSpot,
+      crackedEggs: this.crackedEggs,
+    });
 
-    if (bestSpotDist <= bestSpawnDist) {
-      this.previewSpot = bestSpotDist < PLAYER_PREVIEW_RADIUS ? bestSpot : null;
-      this.previewSpawn = null;
-    } else {
-      this.previewSpot = null;
-      this.previewSpawn =
-        bestSpawnDist < PLAYER_PREVIEW_RADIUS ? bestSpawn : null;
+    switch (action.type) {
+      case 'dash':
+        this.startAttack(action.enemy);
+        return false;
+      case 'dashNotReady':
+        this.cooldownFlashTimer = COOLDOWN_FLASH_DURATION;
+        return false;
+      case 'place':
+        this.crackedEggs -= 1;
+        this.occupiedSpots.add(`${action.spot.col},${action.spot.row}`);
+        this.hatchery.add(action.spot);
+        return false;
+      case 'approach':
+        if (!this.isPlayerAttacking) this.approachSpot(action.spot);
+        return false;
+      case 'noEggs':
+        this.notice = 'たまごが たりないよ';
+        this.noticeTimer = NOTICE_DURATION;
+        return false;
+      case 'move':
+        if (this.isPlayerAttacking) return false;
+        this.focusSpot = null;
+        this.movePlayer(point);
+        return true;
     }
   }
 
-  private findNearestEnemy(): Enemy | null {
-    let nearest: Enemy | null = null;
-    let nearestDist = Infinity;
-    for (const enemy of this.enemies) {
-      if (!enemy.isActive || enemy.isDying) continue;
-      const d = this.player.pos.distanceTo(enemy.pos);
-      if (d < nearestDist) {
-        nearestDist = d;
-        nearest = enemy;
+  private handleDrag(point: Vector2D): void {
+    if (this.eggPlacingPhase || this.isPlayerAttacking) return;
+    this.focusSpot = null;
+    this.movePlayer(point);
+  }
+
+  /** タップした空いている置き場所。マスを先に見て、無ければ影絵のはみ出しを見る */
+  private findTappedSpot(
+    point: Vector2D,
+    nearSpot: PlacementSpot | null,
+  ): PlacementSpot | null {
+    const { col, row } = this.mapGrid.pixelToGrid(point);
+    const spot = this.mapGrid.getSpot(col, row);
+    // 置いたばかりのマスの連打で、隣の影絵に置かない
+    if (spot) return this.occupiedSpots.has(`${col},${row}`) ? null : spot;
+    if (!nearSpot) return null;
+    const center = this.mapGrid.spotCenter(nearSpot.col, nearSpot.row);
+    return point.distanceTo(center) <= SILHOUETTE_TAP_RADIUS ? nearSpot : null;
+  }
+
+  /** カジキのそばの、空いている置き場所。影絵を出し、タップで置けるのはここだけ */
+  private findNearSpot(): PlacementSpot | null {
+    let nearest: PlacementSpot | null = null;
+    let nearestDist = NEAR_SPOT_DIST;
+    for (const spot of this.mapGrid.allSpots) {
+      if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
+      const center = this.mapGrid.spotCenter(spot.col, spot.row);
+      const dist = this.player.pos.distanceTo(center);
+      if (dist >= NEAR_SPOT_DIST) continue;
+      if (spot === this.focusSpot) return spot;
+      if (dist < nearestDist) {
+        nearest = spot;
+        nearestDist = dist;
       }
     }
     return nearest;
+  }
+
+  private approachSpot(spot: PlacementSpot): void {
+    this.focusSpot = spot;
+    const center = this.mapGrid.spotCenter(spot.col, spot.row);
+    const away = this.player.pos.subtract(center);
+    if (away.magnitude() <= APPROACH_STOP_DIST) {
+      // もう十分近い。前の行き先へ流れないように、その場で止まる
+      this.player.setTarget(this.player.pos.x, this.player.pos.y);
+      return;
+    }
+    this.movePlayer(center.add(away.normalize().scale(APPROACH_STOP_DIST)));
+  }
+
+  private movePlayer({ x, y }: Vector2D): void {
+    this.player.setTarget(
+      Math.max(PLAYER_MIN_X, Math.min(PLAYER_MAX_X, x)),
+      Math.max(PLAYER_MIN_Y, Math.min(PLAYER_MAX_Y, y)),
+    );
+  }
+
+  private updateTimers(deltaTime: number): void {
+    if (this.noticeTimer > 0) {
+      this.noticeTimer -= deltaTime;
+      if (this.noticeTimer <= 0) this.notice = null;
+    }
+    this.cooldownFlashTimer = Math.max(0, this.cooldownFlashTimer - deltaTime);
   }
 
   private startAttack(target: Enemy): void {
@@ -634,12 +763,7 @@ export class Game {
     this.attackTarget = null;
   }
 
-  private placeAtSpot(spot: PlacementSpot): void {
-    const key = `${spot.col},${spot.row}`;
-    if (this.occupiedSpots.has(key)) return;
-    if (this.crackedEggs < 1) return;
-    this.crackedEggs -= 1;
-
+  private spawnAlly(spot: PlacementSpot): void {
     switch (spot.kind) {
       case 'octopus':
         this.towers.push(createTower(TowerKind.Octopus, spot.col, spot.row));
@@ -659,7 +783,6 @@ export class Game {
         this.corals.push(new CoralWall(spot.col, spot.row));
         break;
     }
-    this.occupiedSpots.add(key);
   }
 
   // ── Draw ────────────────────────────────────────────────────────────────────
@@ -672,7 +795,8 @@ export class Game {
       this.activeGoalIndices,
       this.goalEggs,
     );
-    this.drawSpots();
+    const nearSpot = this.eggPlacingPhase ? null : this.findNearSpot();
+    this.drawSpots(nearSpot);
 
     for (const coral of this.corals) coral.draw(this.renderer);
     for (const tower of this.towers) tower.draw(this.renderer);
@@ -681,23 +805,19 @@ export class Game {
     for (const particle of this.particlePool.all) particle.draw(this.renderer);
 
     this.player.draw(this.renderer);
-    if (this.attackCooldown > 0) {
+    if (this.attackCooldown > 0 || this.cooldownFlashTimer > 0) {
       this.player.drawCooldown(
         this.renderer,
-        1 - this.attackCooldown / ATTACK_COOLDOWN,
+        this.isPlayerAttacking ? 0 : 1 - this.attackCooldown / ATTACK_COOLDOWN,
+        this.cooldownFlashTimer > 0,
       );
     }
 
     if (this.eggPlacingPhase) this.drawEggPlacingOverlay();
-    this.drawSpawnMarkers();
-
-    if (this.inputHandler.holdSpot === null) {
-      this.drawProximityPreview();
-      this.drawSpawnProximityPreview();
-    }
-    if (this.inputHandler.holdSpot !== null) {
-      this.drawHoldPreview();
-    }
+    this.drawSpawnPreview();
+    if (nearSpot) this.drawSpotSilhouette(nearSpot);
+    this.drawHatchingEggs();
+    if (this.notice !== null && !this.gameOver) this.drawBanner(this.notice);
 
     if (this.damageFlashTimer > 0) this.drawDamageFlash();
 
@@ -722,27 +842,26 @@ export class Game {
 
   // ── Draw helpers ──────────────────────────────────────────────────────────
 
-  private drawSpots(): void {
-    const r = this.renderer;
+  private drawSpots(nearSpot: PlacementSpot | null): void {
     for (const spot of this.mapGrid.allSpots) {
+      if (spot === nearSpot) continue;
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
-      if (
-        this.previewSpot &&
-        spot.col === this.previewSpot.col &&
-        spot.row === this.previewSpot.row
-      )
-        continue;
       const center = this.mapGrid.spotCenter(spot.col, spot.row);
-      r.drawCircle(center, 5, 'rgba(255, 255, 255, 0.80)');
+      this.renderer.drawCircle(center, 5, 'rgba(255, 255, 255, 0.80)');
     }
   }
 
-  private drawProximityPreview(): void {
-    if (!this.previewSpot) return;
+  private drawSpotSilhouette(spot: PlacementSpot): void {
     const ctx = this.renderer.context;
+    const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
+    const image = getSilhouette(spot.kind);
     ctx.save();
-    ctx.globalAlpha = PREVIEW_ALPHA;
-    this.drawSpotEntity(this.previewSpot);
+    // かえりかけの卵があるときは、約 2 秒周期で光らせる
+    ctx.globalAlpha =
+      this.crackedEggs >= 1
+        ? 0.6 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
+        : 0.25;
+    ctx.drawImage(image, x - image.width / 2, y - image.height / 2);
     ctx.restore();
   }
 
@@ -768,41 +887,22 @@ export class Game {
     }
   }
 
-  private drawHoldPreview(): void {
-    const spot = this.inputHandler.holdSpot;
-    if (!spot) return;
-
+  private drawHatchingEggs(): void {
     const ctx = this.renderer.context;
-    const center = this.mapGrid.spotCenter(spot.col, spot.row);
-    const progress = Math.min(this.inputHandler.holdTimer / HOLD_DURATION, 1);
+    for (const { spot, progress } of this.hatchery.eggs) {
+      const center = this.mapGrid.spotCenter(spot.col, spot.row);
 
-    ctx.save();
-    ctx.globalAlpha = 0.25 + progress * 0.3;
-    this.drawBirthingEgg(ctx, center.x, center.y, progress);
-    ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.25 + progress * 0.3;
+      this.drawBirthingEgg(ctx, center.x, center.y, progress);
+      ctx.restore();
 
-    const floatOffset = (1 - progress) * TILE_SIZE * 0.4;
-    ctx.save();
-    ctx.globalAlpha = 0.25 + progress * 0.3;
-    ctx.translate(0, floatOffset);
-    this.drawSpotEntity(spot);
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(
-      center.x,
-      center.y,
-      26,
-      -Math.PI / 2,
-      -Math.PI / 2 + Math.PI * 2 * progress,
-    );
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    ctx.setLineDash([]);
-    ctx.stroke();
-    ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.25 + progress * 0.3;
+      ctx.translate(0, (1 - progress) * TILE_SIZE * 0.4);
+      this.drawSpotEntity(spot);
+      ctx.restore();
+    }
   }
 
   private drawBirthingEgg(
@@ -890,7 +990,7 @@ export class Game {
       `×${this.crackedEggs}`,
       new Vector2D(31, 30),
       '#c8e88a',
-      'bold 15px monospace',
+      `bold 15px ${FONT}`,
     );
 
     this.drawMiniShark(ctx, 67, CY, 'small', 6);
@@ -898,15 +998,15 @@ export class Game {
       `${this.waveManager.currentWave}/${this.waveManager.totalWaves}`,
       new Vector2D(80, 30),
       '#7ec8e3',
-      'bold 15px monospace',
+      `bold 15px ${FONT}`,
     );
 
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
-    ctx.font = 'bold 13px monospace';
+    ctx.font = `bold 13px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`SCORE: ${this.scoreManager.total}`, r.width - 160, CY);
+    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 160, CY);
     ctx.restore();
   }
 
@@ -1050,10 +1150,10 @@ export class Game {
     r.context.fillStyle = 'rgba(0,0,0,0.35)';
     r.context.fillRect(0, 0, r.width, r.height);
 
-    r.context.font = 'bold 52px monospace';
+    r.context.font = `bold 52px ${FONT}`;
     r.context.fillStyle = 'rgba(255,255,255,0.85)';
     r.context.textAlign = 'center';
-    r.context.fillText('PAUSED', cx, cy + 18);
+    r.context.fillText('ひとやすみ', cx, cy + 18);
     r.context.textAlign = 'left';
   }
 
@@ -1066,44 +1166,44 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 50, 20, 0.84)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 52px monospace';
+    ctx.font = `bold 52px ${FONT}`;
     ctx.fillStyle = '#2ecc71';
     ctx.textAlign = 'center';
-    ctx.fillText('WAVE CLEAR!', cx, cy - 78);
+    ctx.fillText('まもりきった！', cx, cy - 78);
 
-    ctx.font = '18px monospace';
+    ctx.font = `18px ${FONT}`;
     ctx.fillStyle = '#5dade2';
-    ctx.fillText(`Wave ${this.waveManager.currentWave} Complete`, cx, cy - 48);
+    ctx.fillText(`${this.waveManager.currentWave} かいめ おわり`, cx, cy - 48);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
 
-      ctx.font = '13px monospace';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Wave Score ──', cx, cy - 18);
+      ctx.fillText('── とくてん ──', cx, cy - 18);
 
-      ctx.font = '15px monospace';
+      ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:       +${d.eggScore}`, cx, cy + 6);
-      ctx.fillText(`Time bonus: +${d.timeBonus}`, cx, cy + 26);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 6);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 26);
 
-      ctx.font = '13px monospace';
+      ctx.font = `13px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('────────────────────', cx, cy + 62);
 
-      ctx.font = 'bold 16px monospace';
+      ctx.font = `bold 16px ${FONT}`;
       ctx.fillStyle = '#f1c40f';
-      ctx.fillText(`Wave Total: +${d.total}`, cx, cy + 82);
+      ctx.fillText(`ごうけい +${d.total}`, cx, cy + 82);
 
-      this.drawHudCrackedEggIcon(ctx, cx - 52, cy + 106, 8);
-      ctx.font = '15px monospace';
+      this.drawHudCrackedEggIcon(ctx, cx - 66, cy + 106, 8);
+      ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`+${d.crackedEggsEarned}  GET!`, cx + 8, cy + 106);
+      ctx.fillText(`+${d.crackedEggsEarned} もらったよ！`, cx + 8, cy + 106);
     }
 
-    ctx.font = '12px monospace';
+    ctx.font = `12px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.42)';
-    ctx.fillText('Tap NEXT WAVE to continue', cx, cy + 136);
+    ctx.fillText('「つぎへ」を おしてね', cx, cy + 136);
 
     ctx.textAlign = 'left';
   }
@@ -1117,43 +1217,43 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 40, 80, 0.80)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 72px monospace';
+    ctx.font = `bold 72px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
     ctx.textAlign = 'center';
-    ctx.fillText('CLEAR!', cx, cy - 65);
+    ctx.fillText('クリア！', cx, cy - 65);
 
-    ctx.font = '22px monospace';
+    ctx.font = `22px ${FONT}`;
     ctx.fillStyle = '#5dade2';
-    ctx.fillText('All sharks defeated!', cx, cy - 20);
+    ctx.fillText('たまごを まもりきったよ！', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Last Wave Score ──', cx, cy + 15);
+      ctx.fillText('── とくてん ──', cx, cy + 15);
 
-      ctx.font = '16px monospace';
+      ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:        +${d.eggScore}`, cx, cy + 40);
-      ctx.fillText(`Time bonus:  +${d.timeBonus}`, cx, cy + 62);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
-    ctx.font = 'bold 20px monospace';
+    ctx.font = `bold 20px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`FINAL SCORE: ${this.scoreManager.total}`, cx, cy + 122);
+    ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
-    ctx.font = '14px monospace';
+    ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('Tap ↩ Restart to play again', cx, cy + 152);
+    ctx.fillText('↩ で もういちど', cx, cy + 152);
 
     ctx.textAlign = 'left';
   }
 
-  private drawSpawnMarkers(): void {
+  private drawSpawnPreview(): void {
     if (!this.waveManager.isInterWave) return;
     if (
       this.eggPlacingPhase ||
@@ -1162,118 +1262,68 @@ export class Game {
       this.waveManager.isGameClear
     )
       return;
-    if (this.waveManager.nextWaveEnemies.length === 0) return;
-
-    const ctx = this.renderer.context;
-    const cells = this.mapGrid.spawnCells;
-    const pulse = 0.55 + 0.45 * Math.sin(Date.now() / 320);
-
-    for (let i = 0; i < cells.length; i++) {
-      if (this.waveManager.nextWaveEnemiesBySpawn(i).length === 0) continue;
-      const { x, y } = this.mapGrid.tileCenter(cells[i].col, cells[i].row);
-      const r = 13;
-
-      ctx.save();
-      ctx.globalAlpha = 0.55 + 0.35 * pulse;
-
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.87, y + r * 0.5);
-      ctx.lineTo(x - r * 0.87, y + r * 0.5);
-      ctx.closePath();
-      ctx.fillStyle = '#e74c3c';
-      ctx.fill();
-      ctx.strokeStyle = '#922b21';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `bold ${r}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('!', x, y + r * 0.1);
-
-      ctx.restore();
+    for (let i = 0; i < this.mapGrid.spawnCells.length; i++) {
+      this.drawSpawnPill(i);
     }
   }
 
-  private drawSpawnProximityPreview(): void {
-    if (this.previewSpawn === null) return;
-    const cells = this.mapGrid.spawnCells;
-    const cell = cells[this.previewSpawn];
-    if (!cell) return;
-    const enemies = this.waveManager.nextWaveEnemiesBySpawn(this.previewSpawn);
+  private drawSpawnPill(spawnIdx: number): void {
+    const cell = this.mapGrid.spawnCells[spawnIdx];
+    const enemies = this.waveManager.nextWaveEnemiesBySpawn(spawnIdx);
     if (enemies.length === 0) return;
 
     const ctx = this.renderer.context;
-    const center = this.mapGrid.tileCenter(cell.col, cell.row);
-
-    const ROW_H = 22;
-    const PAD_X = 12;
-    const PAD_Y = 8;
-    const SHARK_R = 7;
-    const TEXT_GAP = 4;
-
-    const rowWidth = () => SHARK_R * 2 + TEXT_GAP + 18;
-    const pillW = Math.max(...enemies.map(() => rowWidth())) + PAD_X * 2 + 8;
-    const pillH = enemies.length * ROW_H + PAD_Y * 2;
-    const pillX = center.x - pillW / 2;
-    const pillY = center.y + TILE_SIZE * 0.5 + 4;
-    const pillR = 8;
+    const { x } = this.mapGrid.tileCenter(cell.col, cell.row);
+    const pillX = x - SPAWN_PILL_W / 2;
+    const pillH = enemies.length * SPAWN_PILL_ROW_H + SPAWN_PILL_PAD * 2;
 
     ctx.save();
-    ctx.globalAlpha = 0.88;
-
     ctx.beginPath();
-    ctx.moveTo(pillX + pillR, pillY);
-    ctx.lineTo(pillX + pillW - pillR, pillY);
-    ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR);
-    ctx.lineTo(pillX + pillW, pillY + pillH - pillR);
-    ctx.quadraticCurveTo(
-      pillX + pillW,
-      pillY + pillH,
-      pillX + pillW - pillR,
-      pillY + pillH,
-    );
-    ctx.lineTo(pillX + pillR, pillY + pillH);
-    ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR);
-    ctx.lineTo(pillX, pillY + pillR);
-    ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY);
-    ctx.closePath();
+    ctx.roundRect(pillX, SPAWN_PILL_Y, SPAWN_PILL_W, pillH, 8);
     ctx.fillStyle = 'rgba(10, 20, 50, 0.82)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(231, 76, 60, 0.60)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    for (let idx = 0; idx < enemies.length; idx++) {
-      const { kind, count } = enemies[idx];
-      const rowY = pillY + PAD_Y + idx * ROW_H + ROW_H / 2;
-      const sharkX = pillX + PAD_X + SHARK_R;
-      ctx.globalAlpha = 1;
-      this.drawMiniShark(ctx, sharkX, rowY, kind, SHARK_R);
-
-      const tw = count >= 10 ? 22 : 16;
-      const textX = sharkX + SHARK_R + TEXT_GAP + tw / 2 + 4;
+    ctx.font = `bold 11px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    enemies.forEach(({ kind, count }, i) => {
+      const rowY = SPAWN_PILL_Y + SPAWN_PILL_PAD + (i + 0.5) * SPAWN_PILL_ROW_H;
+      this.drawMiniShark(ctx, pillX + 12, rowY, kind, 5);
       ctx.fillStyle = '#eeeeee';
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`×${count}`, textX, rowY);
-    }
+      ctx.fillText(`×${count}`, pillX + 32, rowY);
+    });
+    ctx.restore();
+  }
 
+  private drawBanner(text: string): void {
+    const ctx = this.renderer.context;
+    const { width, height } = this.renderer;
+    const bannerY = height - 94;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
+    ctx.fillRect(0, bannerY, width, 44);
+    ctx.fillStyle = '#ffbb33';
+    ctx.font = `bold 13px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, width / 2, bannerY + 22);
     ctx.restore();
   }
 
   private drawEggPlacingOverlay(): void {
     const ctx = this.renderer.context;
     const pulse = 0.55 + 0.45 * Math.sin(Date.now() / 280);
-    const goalCols = GOAL_COLS;
+    const goalCols = this.mapGrid.goalCols;
 
     for (let gi = 0; gi < goalCols.length; gi++) {
       if (this.activeGoalIndices.has(gi)) continue;
-      const { x, y } = this.mapGrid.spotCenter(goalCols[gi], GOAL_ROW);
+      const { x, y } = this.mapGrid.spotCenter(
+        goalCols[gi],
+        this.mapGrid.goalRow,
+      );
 
       ctx.save();
       ctx.beginPath();
@@ -1290,24 +1340,14 @@ export class Game {
 
       ctx.save();
       ctx.fillStyle = `rgba(255, 220, 100, ${pulse.toFixed(2)})`;
-      ctx.font = 'bold 10px monospace';
+      ctx.font = `bold 10px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('TAP', x, y);
+      ctx.fillText('ここ', x, y);
       ctx.restore();
     }
 
-    const r = this.renderer;
-    const bannerY = r.height - 94;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
-    ctx.fillRect(0, bannerY, r.width, 44);
-    ctx.fillStyle = '#ffbb33';
-    ctx.font = 'bold 13px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('次の卵の場所を選んでください', r.width / 2, bannerY + 22);
-    ctx.restore();
+    this.drawBanner('つぎの たまごは どこに おく？');
   }
 
   private drawGameOver(): void {
@@ -1319,42 +1359,38 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
     ctx.fillRect(0, 0, r.width, r.height);
 
-    ctx.font = 'bold 64px monospace';
+    ctx.font = `bold 64px ${FONT}`;
     ctx.fillStyle = '#e74c3c';
     ctx.textAlign = 'center';
-    ctx.fillText('GAME OVER', cx, cy - 65);
+    ctx.fillText('ざんねん…', cx, cy - 65);
 
-    ctx.font = '20px monospace';
+    ctx.font = `20px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillText(
-      `Wave ${this.waveManager.currentWave} / ${this.waveManager.totalWaves}   Towers: ${this.towers.length}`,
-      cx,
-      cy - 20,
-    );
+    ctx.fillText('たまごが なくなっちゃった', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.fillText('── Last Wave Score ──', cx, cy + 15);
+      ctx.fillText('── とくてん ──', cx, cy + 15);
 
-      ctx.font = '16px monospace';
+      ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`Eggs:        +${d.eggScore}`, cx, cy + 40);
-      ctx.fillText(`Time bonus:  +${d.timeBonus}`, cx, cy + 62);
+      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
-      ctx.font = '14px monospace';
+      ctx.font = `14px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
-    ctx.font = 'bold 18px monospace';
+    ctx.font = `bold 18px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`FINAL SCORE: ${this.scoreManager.total}`, cx, cy + 122);
+    ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
-    ctx.font = '14px monospace';
+    ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('Tap ↩ Restart to play again', cx, cy + 152);
+    ctx.fillText('↩ で もういちど', cx, cy + 152);
 
     ctx.textAlign = 'left';
   }

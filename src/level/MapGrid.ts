@@ -1,16 +1,12 @@
 import type { Renderer } from '../core/Renderer.ts';
-import type { PlacementSpot } from '../defs/mapDefs.ts';
-import { MAP_DEF } from '../defs/mapDefs.ts';
+import { GRID, type MapDef, type PlacementSpot } from '../defs/mapDefs.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 
 // ── 型・定数の再エクスポート（他ファイルの既存 import を維持するため）──────────
 export type { PlacementSpot, SpotKind } from '../defs/mapDefs.ts';
 
-export const TILE_SIZE = MAP_DEF.tileSize;
-export const GRID_OFFSET_Y = MAP_DEF.gridOffsetY;
-export const GOAL_COLS = MAP_DEF.goalCols;
-export const GOAL_ROW = MAP_DEF.goalRow;
-export const INITIAL_GOAL_IDX = MAP_DEF.initialGoalIdx;
+export const TILE_SIZE = GRID.tileSize;
+export const GRID_OFFSET_Y = GRID.offsetY;
 
 // ── タイル種別 ────────────────────────────────────────────────────────────────
 
@@ -26,8 +22,8 @@ const TILE_COLORS: Record<TileType, string> = {
   [TileType.OBSTACLE]: '#071a2e',
 };
 
-const COLS = MAP_DEF.cols;
-const ROWS = MAP_DEF.rows;
+const COLS = GRID.cols;
+const ROWS = GRID.rows;
 
 function tileCenter(col: number, row: number): Vector2D {
   return new Vector2D(
@@ -35,12 +31,6 @@ function tileCenter(col: number, row: number): Vector2D {
     row * TILE_SIZE + TILE_SIZE / 2 + GRID_OFFSET_Y,
   );
 }
-
-/** Derive the spawn cell (first tile) for each path. Order matches MAP_DEF.paths index. */
-const SPAWN_CELLS: ReadonlyArray<{
-  readonly col: number;
-  readonly row: number;
-}> = MAP_DEF.paths.map((wp) => ({ col: wp[0][0], row: wp[0][1] }));
 
 function markPath(
   grid: TileType[][],
@@ -70,10 +60,18 @@ export class MapGrid {
   readonly cols = COLS;
   readonly rows = ROWS;
 
-  constructor() {
-    this.paths = MAP_DEF.paths.map((wp) =>
-      wp.map(([c, r]) => tileCenter(c, r)),
-    );
+  readonly goalCols: readonly number[];
+  readonly goalRow: number;
+  readonly initialGoalIdx: number;
+
+  private readonly map: MapDef;
+
+  constructor(map: MapDef) {
+    this.map = map;
+    this.goalCols = map.goalCols;
+    this.goalRow = map.goalRow;
+    this.initialGoalIdx = map.initialGoalIdx;
+    this.paths = map.paths.map((wp) => wp.map(([c, r]) => tileCenter(c, r)));
     this.tiles = this.buildInitialTiles();
   }
 
@@ -81,7 +79,7 @@ export class MapGrid {
     const grid = Array.from({ length: ROWS }, () =>
       new Array<TileType>(COLS).fill(TileType.BUILDABLE),
     );
-    for (const rawPath of MAP_DEF.paths) {
+    for (const rawPath of this.map.paths) {
       markPath(grid, rawPath);
     }
     return grid;
@@ -98,11 +96,11 @@ export class MapGrid {
   }
 
   get allSpots(): readonly PlacementSpot[] {
-    return MAP_DEF.placementSpots as readonly PlacementSpot[];
+    return this.map.placementSpots;
   }
 
   getSpot(col: number, row: number): PlacementSpot | undefined {
-    return MAP_DEF.placementSpots.find((s) => s.col === col && s.row === row);
+    return this.map.placementSpots.find((s) => s.col === col && s.row === row);
   }
 
   /** Spawn cell (col, row) for each path, indexed by spawnIdx (= pathIdx). */
@@ -110,7 +108,7 @@ export class MapGrid {
     readonly col: number;
     readonly row: number;
   }> {
-    return SPAWN_CELLS;
+    return this.map.paths.map((wp) => ({ col: wp[0][0], row: wp[0][1] }));
   }
 
   /** True when the tile at (col, row) is a PATH tile (blue, walkable by enemies). */
@@ -178,7 +176,7 @@ export class MapGrid {
     ];
 
     for (const gi of activeGoalIndices) {
-      const { x, y } = tileCenter(GOAL_COLS[gi], GOAL_ROW);
+      const { x, y } = tileCenter(this.goalCols[gi], this.goalRow);
       const count = Math.max(0, Math.min(3, goalEggs[gi] ?? 0));
 
       const glow = ctx.createRadialGradient(x, y, 2, x, y, 22);

@@ -10,12 +10,14 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "biome check src/",
+    "test": "vitest run",
     "format": "biome format --write src/"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.15",
     "typescript": "^5.4.5",
     "vite": "^5.2.11",
+    "vitest": "^2.1.9",
     "wrangler": "^4.161.0"
   }
 }

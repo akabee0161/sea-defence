@@ -1,3 +1,5 @@
+import { seabedTiles, type TilePlacement } from '../art/seabedTiles.ts';
+import { drawSprite, drawTile } from '../art/sprites.ts';
 import type { Renderer } from '../core/Renderer.ts';
 import { GRID, type MapDef, type PlacementSpot } from '../defs/mapDefs.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
@@ -17,11 +19,12 @@ export enum TileType {
   OBSTACLE = 2,
 }
 
-const TILE_COLORS: Record<TileType, string> = {
-  [TileType.BUILDABLE]: '#1a6b42',
-  [TileType.PATH]: '#1565c0',
-  [TileType.OBSTACLE]: '#071a2e',
-};
+/** 巣の中の卵の位置（中心から、px）。先頭から数だけ出す */
+const EGG_OFFSETS = [
+  [0, 10],
+  [-12, 2],
+  [12, 2],
+] as const;
 
 const COLS = GRID.cols;
 const ROWS = GRID.rows;
@@ -47,6 +50,7 @@ export class MapGrid {
   readonly initialGoalIdx: number;
 
   private readonly map: MapDef;
+  private readonly seabed: readonly TilePlacement[];
 
   constructor(map: MapDef) {
     this.map = map;
@@ -55,6 +59,7 @@ export class MapGrid {
     this.initialGoalIdx = map.initialGoalIdx;
     this.paths = map.paths.map((wp) => wp.map(([c, r]) => tileCenter(c, r)));
     this.tiles = this.buildInitialTiles();
+    this.seabed = seabedTiles(map);
   }
 
   private buildInitialTiles(): TileType[][] {
@@ -111,30 +116,12 @@ export class MapGrid {
   }
 
   draw(renderer: Renderer): void {
-    for (let row = 0; row < ROWS; row++) {
-      for (let col = 0; col < COLS; col++) {
-        const type = this.tiles[row][col];
-        const pos = new Vector2D(
-          col * TILE_SIZE,
-          row * TILE_SIZE + GRID_OFFSET_Y,
-        );
-        renderer.drawRect(pos, TILE_SIZE, TILE_SIZE, TILE_COLORS[type]);
-      }
-    }
-
-    const gridColor = 'rgba(255, 255, 255, 0.07)';
-    for (let col = 0; col <= COLS; col++) {
-      renderer.drawLine(
-        new Vector2D(col * TILE_SIZE, GRID_OFFSET_Y),
-        new Vector2D(col * TILE_SIZE, GRID_OFFSET_Y + ROWS * TILE_SIZE),
-        gridColor,
-      );
-    }
-    for (let row = 0; row <= ROWS; row++) {
-      renderer.drawLine(
-        new Vector2D(0, GRID_OFFSET_Y + row * TILE_SIZE),
-        new Vector2D(COLS * TILE_SIZE, GRID_OFFSET_Y + row * TILE_SIZE),
-        gridColor,
+    for (const { name, col, row } of this.seabed) {
+      drawTile(
+        renderer.context,
+        name,
+        col * TILE_SIZE,
+        row * TILE_SIZE + GRID_OFFSET_Y,
       );
     }
   }
@@ -145,59 +132,13 @@ export class MapGrid {
     goalEggs: number[],
   ): void {
     const ctx = renderer.context;
-    const EGG_R = 6;
-    const RING_R = 12;
-    const OFFSETS: [number, number][] = [
-      [0, 0],
-      [-RING_R * 0.866, -RING_R * 0.5],
-      [RING_R * 0.866, -RING_R * 0.5],
-    ];
-
     for (const gi of activeGoalIndices) {
       const { x, y } = tileCenter(this.goalCols[gi], this.goalRow);
-      const count = Math.max(0, Math.min(3, goalEggs[gi] ?? 0));
-
-      const glow = ctx.createRadialGradient(x, y, 2, x, y, 22);
-      glow.addColorStop(
-        0,
-        count > 0 ? 'rgba(255, 200, 80, 0.35)' : 'rgba(150, 150, 150, 0.25)',
-      );
-      glow.addColorStop(1, 'rgba(255, 200, 80, 0)');
-      ctx.beginPath();
-      ctx.arc(x, y, 22, 0, Math.PI * 2);
-      ctx.fillStyle = glow;
-      ctx.fill();
-
-      for (const [dx, dy] of OFFSETS.slice(0, count)) {
-        const ex = x + dx;
-        const ey = y + dy;
-
-        ctx.beginPath();
-        ctx.arc(ex, ey, EGG_R, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 185, 55, 0.92)';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(ex, ey, EGG_R * 0.65, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 230, 130, 0.45)';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(ex, ey, EGG_R, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(200, 110, 10, 0.60)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(
-          ex - EGG_R * 0.3,
-          ey - EGG_R * 0.32,
-          EGG_R * 0.28,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-        ctx.fill();
+      drawSprite(ctx, 'nest', x, y);
+      // 手前の卵（先頭）を最後に描く
+      const eggs = EGG_OFFSETS.slice(0, Math.max(0, goalEggs[gi] ?? 0));
+      for (const [dx, dy] of eggs.reverse()) {
+        drawSprite(ctx, 'egg', x + dx, y + dy);
       }
     }
   }

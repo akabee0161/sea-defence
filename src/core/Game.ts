@@ -1,4 +1,5 @@
-import { ENEMY_DEFS } from '../defs/enemyDefs.ts';
+import type { ToyName } from '../art/spriteNames.ts';
+import { drawSprite } from '../art/sprites.ts';
 import type { PlacementSpot } from '../defs/mapDefs.ts';
 import type { StageDef, TutorialStep } from '../defs/stageDefs.ts';
 import { Bullet } from '../entities/Bullet.ts';
@@ -11,9 +12,8 @@ import { MapGrid, TILE_SIZE } from '../level/MapGrid.ts';
 import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
-import { getSilhouette } from './allyImage.ts';
+import { ALLY_SPRITES } from './allyImage.ts';
 import { EggFlight } from './EggFlight.ts';
-import { drawCrackedEggIcon, drawEggIcon } from './eggIcon.ts';
 import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
@@ -63,12 +63,26 @@ const PARTICLES_KILL = 8;
 const COLOR_HIT = '#6c3483';
 const COLOR_KILL = '#4a235a';
 
+// 画面の文字と、その地の色
+const COLOR_PANEL = '#1b2340';
+const COLOR_PANEL_VEIL = 'rgba(27, 35, 64, 0.85)';
+const COLOR_PANEL_EDGE = '#2c3866';
+const COLOR_TEXT = '#ffffff';
+const COLOR_ACCENT = '#ffc94a';
+
+const SHARK_ICONS: Record<EnemyKind, ToyName> = {
+  small: 'icon_shark_s',
+  medium: 'icon_shark_m',
+  boss: 'icon_shark_b',
+};
+const HATCH_SPRITES = ['hatch_0', 'hatch_1', 'hatch_2'] as const;
+
 const FONT = '"Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif';
 
 // 出口に出す、次に来るサメの枠
-const SPAWN_PILL_W = 46;
+const SPAWN_PILL_W = 48;
 const SPAWN_PILL_Y = 52;
-const SPAWN_PILL_ROW_H = 18;
+const SPAWN_PILL_ROW_H = 24;
 const SPAWN_PILL_PAD = 2;
 
 export type GamePhase =
@@ -520,17 +534,7 @@ export class Game {
       this.gameOver = true;
     }
 
-    // 8. 死亡アニメーション完了した敵のバーストを生成してから除去
-    for (const enemy of this.enemies) {
-      if (!enemy.isActive) {
-        this.spawnParticles(
-          enemy.pos.x,
-          enemy.pos.y,
-          COLOR_KILL,
-          PARTICLES_KILL,
-        );
-      }
-    }
+    // 8. 逃げ終わった敵を除去（粒は倒したときに出してある）
     this.enemies = this.enemies.filter((e) => e.isActive);
 
     // 9. プレイヤー更新・ダッシュアタック
@@ -945,125 +949,36 @@ export class Game {
       if (spot === nearSpot) continue;
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
       const center = this.mapGrid.spotCenter(spot.col, spot.row);
-      this.renderer.drawCircle(center, 5, 'rgba(255, 255, 255, 0.80)');
+      drawSprite(this.renderer.context, 'spot', center.x, center.y);
     }
   }
 
   private drawSpotSilhouette(spot: PlacementSpot): void {
     const ctx = this.renderer.context;
     const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
-    const image = getSilhouette(spot.kind);
     ctx.save();
     // かえりかけの卵があるときは、約 2 秒周期で光らせる
     ctx.globalAlpha =
       this.crackedEggs >= 1
-        ? 0.6 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
-        : 0.25;
-    ctx.drawImage(image, x - image.width / 2, y - image.height / 2);
+        ? 0.8 + 0.15 * Math.sin((Date.now() / 1000) * Math.PI)
+        : 0.45;
+    drawSprite(ctx, ALLY_SPRITES[spot.kind], x, y, { silhouette: true });
     ctx.restore();
-  }
-
-  private drawSpotEntity(spot: PlacementSpot): void {
-    switch (spot.kind) {
-      case 'octopus':
-        createTower(TowerKind.Octopus, spot.col, spot.row).draw(this.renderer);
-        break;
-      case 'crab':
-        createTower(TowerKind.Crab, spot.col, spot.row).draw(this.renderer);
-        break;
-      case 'hermit_crab':
-        createTower(TowerKind.HermitCrab, spot.col, spot.row).draw(
-          this.renderer,
-        );
-        break;
-      case 'eel':
-        createTower(TowerKind.Eel, spot.col, spot.row).draw(this.renderer);
-        break;
-      case 'coral':
-        new CoralWall(spot.col, spot.row).draw(this.renderer);
-        break;
-    }
   }
 
   private drawHatchingEggs(): void {
     const ctx = this.renderer.context;
     for (const { spot, progress } of this.hatchery.eggs) {
-      const center = this.mapGrid.spotCenter(spot.col, spot.row);
-
+      const { x, y } = this.mapGrid.spotCenter(spot.col, spot.row);
       ctx.save();
-      ctx.globalAlpha = 0.25 + progress * 0.3;
-      this.drawBirthingEgg(ctx, center.x, center.y, progress);
+      ctx.globalAlpha = 0.4 + progress * 0.6;
+      const sink = (1 - progress) * TILE_SIZE * 0.4;
+      drawSprite(ctx, ALLY_SPRITES[spot.kind], x, y + sink);
       ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = 0.25 + progress * 0.3;
-      ctx.translate(0, (1 - progress) * TILE_SIZE * 0.4);
-      this.drawSpotEntity(spot);
-      ctx.restore();
+      const stage = Math.floor(progress * HATCH_SPRITES.length);
+      const shell = HATCH_SPRITES[Math.min(stage, HATCH_SPRITES.length - 1)];
+      drawSprite(ctx, shell, x, y);
     }
-  }
-
-  private drawBirthingEgg(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    progress: number,
-  ): void {
-    const eggR = 18;
-    const pivotOffset = eggR * 0.65;
-    const maxAngle = progress * Math.PI * 0.42;
-
-    ctx.save();
-
-    const glowAlpha = 0.3 + progress * 0.55;
-    const glowR = eggR * (0.5 + progress * 0.9);
-    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
-    grd.addColorStop(0, `rgba(255, 255, 200, ${glowAlpha.toFixed(2)})`);
-    grd.addColorStop(
-      0.5,
-      `rgba(255, 220, 80,  ${(glowAlpha * 0.5).toFixed(2)})`,
-    );
-    grd.addColorStop(1, 'rgba(255, 200, 50, 0)');
-    ctx.beginPath();
-    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-    ctx.fillStyle = grd;
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.translate(0, pivotOffset);
-    ctx.rotate(-maxAngle);
-    ctx.translate(0, -pivotOffset);
-    ctx.beginPath();
-    ctx.arc(0, 0, eggR, Math.PI / 2, (3 * Math.PI) / 2);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 185, 55, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200, 110, 10, 0.70)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.translate(0, pivotOffset);
-    ctx.rotate(maxAngle);
-    ctx.translate(0, -pivotOffset);
-    ctx.beginPath();
-    ctx.arc(0, 0, eggR, -Math.PI / 2, Math.PI / 2);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 210, 90, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200, 110, 10, 0.70)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(eggR * 0.25, -eggR * 0.35, eggR * 0.28, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.60)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.restore();
   }
 
   private drawDamageFlash(): void {
@@ -1080,22 +995,24 @@ export class Game {
     const ctx = r.context;
     const CY = 25;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillStyle = COLOR_PANEL;
     ctx.fillRect(0, 0, r.width, 50);
+    ctx.fillStyle = COLOR_PANEL_EDGE;
+    ctx.fillRect(0, 48, r.width, 2);
 
-    drawCrackedEggIcon(ctx, HUD_EGG_X, HUD_EGG_Y, 9);
+    drawSprite(ctx, 'cracked', HUD_EGG_X, HUD_EGG_Y);
     r.drawText(
       `×${this.shownCrackedEggs}`,
-      new Vector2D(31, 30),
-      '#c8e88a',
+      new Vector2D(34, 30),
+      COLOR_TEXT,
       `bold 15px ${FONT}`,
     );
 
-    this.drawMiniShark(ctx, 67, CY, 'small', 6);
+    drawSprite(ctx, 'icon_shark_s', 78, CY);
     r.drawText(
       `${this.waveManager.currentWave}/${this.waveManager.totalWaves}`,
-      new Vector2D(80, 30),
-      '#7ec8e3',
+      new Vector2D(94, 30),
+      COLOR_TEXT,
       `bold 15px ${FONT}`,
     );
 
@@ -1103,9 +1020,9 @@ export class Game {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.font = `bold 13px ${FONT}`;
-    ctx.fillStyle = '#f1c40f';
+    ctx.fillStyle = COLOR_ACCENT;
     // 右のボタンの幅が変わっても重ならないように、左から書く
-    ctx.fillText(`${this.scoreManager.total}てん`, 118, CY);
+    ctx.fillText(`${this.scoreManager.total}てん`, 126, CY);
     ctx.restore();
   }
 
@@ -1116,52 +1033,8 @@ export class Game {
       const eased = progress * progress * (3 - 2 * progress);
       const x = from.x + (HUD_EGG_X - from.x) * eased;
       const y = from.y + (HUD_EGG_Y - from.y) * eased;
-      if (progress < 0.5) drawEggIcon(ctx, x, y, 9);
-      else drawCrackedEggIcon(ctx, x, y, 10);
+      drawSprite(ctx, progress < 0.5 ? 'egg' : 'cracked', x, y);
     }
-  }
-
-  private drawMiniShark(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    kind: EnemyKind,
-    sizeOverride?: number,
-  ): void {
-    const def = ENEMY_DEFS[kind];
-    const r = sizeOverride ?? def?.radius ?? 6;
-    const bodyColor = def?.bodyColor ?? '#5dade2';
-    const finColor = def?.finColor ?? '#2471a3';
-
-    ctx.save();
-    ctx.translate(x, y);
-
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.95, 0);
-    ctx.lineTo(-r * 1.6, -r * 0.55);
-    ctx.lineTo(-r * 1.3, 0);
-    ctx.lineTo(-r * 1.6, r * 0.55);
-    ctx.closePath();
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.3, r * 0.72, 0, 0, Math.PI * 2);
-    ctx.fillStyle = bodyColor;
-    ctx.fill();
-    ctx.strokeStyle = finColor;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.15, -r * 0.71);
-    ctx.lineTo(r * 0.35, -r * 0.71);
-    ctx.lineTo(r * 0.12, -r * 1.4);
-    ctx.closePath();
-    ctx.fillStyle = finColor;
-    ctx.fill();
-
-    ctx.restore();
   }
 
   private drawWaveClearOverlay(): void {
@@ -1170,46 +1043,46 @@ export class Game {
     const cx = r.width / 2;
     const cy = r.height / 2;
 
-    ctx.fillStyle = 'rgba(0, 50, 20, 0.84)';
+    ctx.fillStyle = COLOR_PANEL_VEIL;
     ctx.fillRect(0, 0, r.width, r.height);
 
     ctx.font = `bold 52px ${FONT}`;
-    ctx.fillStyle = '#2ecc71';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.textAlign = 'center';
     ctx.fillText('まもりきった！', cx, cy - 78);
 
     ctx.font = `18px ${FONT}`;
-    ctx.fillStyle = '#5dade2';
+    ctx.fillStyle = COLOR_TEXT;
     ctx.fillText(`${this.waveManager.currentWave} かいめ おわり`, cx, cy - 48);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
 
       ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('── とくてん ──', cx, cy - 18);
 
       ctx.font = `15px ${FONT}`;
-      ctx.fillStyle = '#c8e88a';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 6);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 26);
 
       ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('────────────────────', cx, cy + 62);
 
       ctx.font = `bold 16px ${FONT}`;
-      ctx.fillStyle = '#f1c40f';
+      ctx.fillStyle = COLOR_ACCENT;
       ctx.fillText(`ごうけい +${d.total}`, cx, cy + 82);
 
-      drawCrackedEggIcon(ctx, cx - 66, cy + 106, 8);
+      drawSprite(ctx, 'cracked', cx - 72, cy + 100);
       ctx.font = `15px ${FONT}`;
-      ctx.fillStyle = '#c8e88a';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText(`+${d.crackedEggsEarned} もらったよ！`, cx + 8, cy + 106);
     }
 
     ctx.font = `12px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    ctx.fillStyle = COLOR_TEXT;
     ctx.fillText('「つぎへ」を おしてね', cx, cy + 136);
 
     ctx.textAlign = 'left';
@@ -1221,36 +1094,36 @@ export class Game {
     const cx = r.width / 2;
     const cy = r.height / 2;
 
-    ctx.fillStyle = 'rgba(0, 40, 80, 0.80)';
+    ctx.fillStyle = COLOR_PANEL_VEIL;
     ctx.fillRect(0, 0, r.width, r.height);
 
     ctx.font = `bold 72px ${FONT}`;
-    ctx.fillStyle = '#f1c40f';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.textAlign = 'center';
     ctx.fillText('クリア！', cx, cy - 65);
 
     ctx.font = `22px ${FONT}`;
-    ctx.fillStyle = '#5dade2';
+    ctx.fillStyle = COLOR_TEXT;
     ctx.fillText('たまごを まもりきったよ！', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
       ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('── とくてん ──', cx, cy + 15);
 
       ctx.font = `16px ${FONT}`;
-      ctx.fillStyle = '#c8e88a';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 40);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
       ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
     ctx.font = `bold 20px ${FONT}`;
-    ctx.fillStyle = '#f1c40f';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
     ctx.textAlign = 'left';
@@ -1283,10 +1156,10 @@ export class Game {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(pillX, SPAWN_PILL_Y, SPAWN_PILL_W, pillH, 8);
-    ctx.fillStyle = 'rgba(10, 20, 50, 0.82)';
+    ctx.fillStyle = COLOR_PANEL_VEIL;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(231, 76, 60, 0.60)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLOR_ACCENT;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.font = `bold 11px ${FONT}`;
@@ -1294,9 +1167,9 @@ export class Game {
     ctx.textBaseline = 'middle';
     enemies.forEach(({ kind, count }, i) => {
       const rowY = SPAWN_PILL_Y + SPAWN_PILL_PAD + (i + 0.5) * SPAWN_PILL_ROW_H;
-      this.drawMiniShark(ctx, pillX + 12, rowY, kind, 5);
-      ctx.fillStyle = '#eeeeee';
-      ctx.fillText(`×${count}`, pillX + 32, rowY);
+      drawSprite(ctx, SHARK_ICONS[kind], pillX + 16, rowY);
+      ctx.fillStyle = COLOR_TEXT;
+      ctx.fillText(`×${count}`, pillX + 38, rowY);
     });
     ctx.restore();
   }
@@ -1332,23 +1205,29 @@ export class Game {
     const bob = Math.sin(time * Math.PI * 2) * 4;
 
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, 18 + wave * 22, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(255, 224, 102, ${(1 - wave).toFixed(2)})`;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // 指先が (0,0)。人さし指と握った手を 1 つの輪郭で描く
-    ctx.translate(x, y + 14 + bob);
-    ctx.beginPath();
-    ctx.roundRect(-6, 0, 12, 30, 6);
-    ctx.roundRect(-13, 20, 28, 24, 9);
-    ctx.strokeStyle = '#0d2842';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
+    ctx.globalAlpha = 1 - wave;
+    this.drawRing(x, y, 18 + wave * 22, '#ffe066', 4);
     ctx.restore();
+    drawSprite(ctx, 'finger', x, y + 14 + bob);
+  }
+
+  /** 明るい砂の上でも見えるように、濃い縁を付けた輪 */
+  private drawRing(
+    x: number,
+    y: number,
+    radius: number,
+    color: string,
+    width: number,
+  ): void {
+    const ctx = this.renderer.context;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = COLOR_PANEL;
+    ctx.lineWidth = width + 4;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
   }
 
   private drawBanner(text: string): void {
@@ -1356,9 +1235,9 @@ export class Game {
     const { width, height } = this.renderer;
     const bannerY = height - 94;
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
+    ctx.fillStyle = COLOR_PANEL_VEIL;
     ctx.fillRect(0, bannerY, width, 44);
-    ctx.fillStyle = '#ffbb33';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.font = `bold 18px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1379,23 +1258,22 @@ export class Game {
       );
 
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 185, 55, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
       ctx.globalAlpha = 0.35;
-      drawEggIcon(ctx, x, y, 9);
+      drawSprite(ctx, 'nest', x, y);
+      drawSprite(ctx, 'egg', x, y);
+      ctx.globalAlpha = pulse;
+      this.drawRing(x, y, 26, COLOR_ACCENT, 3);
       ctx.restore();
 
       ctx.save();
-      ctx.fillStyle = `rgba(255, 220, 100, ${pulse.toFixed(2)})`;
-      ctx.font = `bold 10px ${FONT}`;
+      ctx.font = `bold 12px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = COLOR_PANEL;
+      ctx.strokeText('ここ', x, y);
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('ここ', x, y);
       ctx.restore();
     }
@@ -1409,36 +1287,36 @@ export class Game {
     const cx = r.width / 2;
     const cy = r.height / 2;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillStyle = COLOR_PANEL_VEIL;
     ctx.fillRect(0, 0, r.width, r.height);
 
     ctx.font = `bold 64px ${FONT}`;
-    ctx.fillStyle = '#e74c3c';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.textAlign = 'center';
     ctx.fillText('ざんねん…', cx, cy - 65);
 
     ctx.font = `20px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillStyle = COLOR_TEXT;
     ctx.fillText('たまごが なくなっちゃった', cx, cy - 20);
 
     if (this.lastWaveScoreDetails !== null) {
       const d = this.lastWaveScoreDetails;
       ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('── とくてん ──', cx, cy + 15);
 
       ctx.font = `16px ${FONT}`;
-      ctx.fillStyle = '#c8e88a';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 40);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
       ctx.font = `14px ${FONT}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = COLOR_TEXT;
       ctx.fillText('──────────────────────', cx, cy + 78);
     }
 
     ctx.font = `bold 18px ${FONT}`;
-    ctx.fillStyle = '#f1c40f';
+    ctx.fillStyle = COLOR_ACCENT;
     ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
 
     ctx.textAlign = 'left';

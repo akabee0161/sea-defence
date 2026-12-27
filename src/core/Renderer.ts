@@ -1,3 +1,4 @@
+import { snap } from '../art/sprites.ts';
 import type { Vector2D } from '../utils/Vector2D.ts';
 
 export class Renderer {
@@ -35,6 +36,23 @@ export class Renderer {
       this.ctx.lineWidth = lineWidth;
       this.ctx.strokeRect(pos.x, pos.y, width, height);
     }
+  }
+
+  /** 残りを示す棒。(x, y) は上の辺の真ん中。濃い枠が外側に 2px 付く */
+  drawGauge(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    ratio: number,
+  ): void {
+    const left = snap(x - width / 2);
+    const top = snap(y);
+    this.ctx.fillStyle = '#1b2340';
+    this.ctx.fillRect(left - 2, top - 2, width + 4, height + 4);
+    this.ctx.fillStyle =
+      ratio > 0.5 ? '#2ecc71' : ratio > 0.25 ? '#f39c12' : '#e74c3c';
+    this.ctx.fillRect(left, top, snap(width * ratio), height);
   }
 
   drawCircle(

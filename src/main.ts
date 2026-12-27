@@ -117,7 +117,6 @@ function retryStage(): void {
 
 const leaveStage = (): void => go({ type: 'select' });
 
-document.getElementById('title-art')?.append(getStoryImage('swordfish'));
 onClick('btn-start', () => go(afterTitle(progress.current)));
 
 // ── 上のボタン ───────────────────────────────────────────────────────────────
@@ -189,13 +188,6 @@ btnResultSub.addEventListener('click', () => resultActions?.sub.action());
 const helpList = document.getElementById('help-list');
 
 function helpItem(kind: ReturnType<typeof allyKindsIn>[number]): HTMLLIElement {
-  const image = document.createElement('canvas');
-  image.width = 100;
-  image.height = 100;
-  // 小さい画面でも仲間が見えるように、まわりの余白を落として大きく描く
-  image
-    .getContext('2d')
-    ?.drawImage(getAllyImage(kind), 20, 20, 60, 60, 0, 0, 100, 100);
   const name = document.createElement('strong');
   name.textContent = ALLY_HELP[kind].name;
   const text = document.createElement('span');
@@ -203,7 +195,7 @@ function helpItem(kind: ReturnType<typeof allyKindsIn>[number]): HTMLLIElement {
   const body = document.createElement('div');
   body.append(name, text);
   const item = document.createElement('li');
-  item.append(image, body);
+  item.append(getAllyImage(kind), body);
   return item;
 }
 
@@ -250,6 +242,7 @@ const waited = new Promise<void>((resolve) =>
   setTimeout(resolve, SPRITE_WAIT_MS),
 );
 Promise.race([loadSprites(), waited]).then(() => {
+  document.getElementById('title-art')?.append(getStoryImage('swordfish'));
   go(firstScreen(location.search));
   requestAnimationFrame(syncUI);
 });

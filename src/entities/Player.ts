@@ -1,9 +1,10 @@
+import { type Facing, facingFrom } from '../art/facing.ts';
+import { drawShadow, drawSprite } from '../art/sprites.ts';
 import type { Renderer } from '../core/Renderer.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import { GameObject } from './GameObject.ts';
 
 const HIT_RADIUS = 34; // px — generous touch target for grabbing
-const BODY_HALF = 28; // half-length of body (excluding bill)
 const FOLLOW_LERP = 12; // higher = snappier follow
 const ANGLE_LERP = 10; // smoothing for facing-angle changes
 
@@ -11,16 +12,15 @@ const COOLDOWN_GAUGE_R = 12; // px — radius of attack cooldown ring
 const COOLDOWN_GAUGE_OY = 50; // px above player center
 const COOLDOWN_GAUGE_MIN_Y = 64; // これより上は画面の上の表示に隠れる
 
-const COLOR_DARK = '#0d2842';
-const COLOR_BACK = '#1f4d78';
-const COLOR_MID = '#5594c5';
-const COLOR_BELLY = '#dfeaf3';
+const SWIM_FRAMES = [0, 1, 2, 1] as const;
+const FACING_RIGHT: Facing = { flip: false, tilt: 'f' };
 
 export class Player extends GameObject {
   private target: Vector2D;
   private facingAngle = 0; // radians
+  private facing = FACING_RIGHT;
   private animTime = 0;
-  private speedNorm = 0; // 0..1 — drives fin amplitude
+  private speedNorm = 0; // 0..1 — 速いほど尾を速く振る
   private _isAttacking = false;
   readonly hitRadius = HIT_RADIUS;
 
@@ -40,6 +40,7 @@ export class Player extends GameObject {
 
   setFacing(angle: number): void {
     this.facingAngle = angle;
+    this.facing = facingFrom(Math.cos(angle), Math.sin(angle), this.facing);
   }
 
   setAttacking(v: boolean): void {
@@ -50,6 +51,7 @@ export class Player extends GameObject {
     this.position = new Vector2D(x, y);
     this.target = new Vector2D(x, y);
     this.facingAngle = 0;
+    this.facing = FACING_RIGHT;
     this.speedNorm = 0;
     this.animTime = 0;
   }
@@ -85,7 +87,9 @@ export class Player extends GameObject {
       let diff = desired - this.facingAngle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      this.facingAngle += diff * Math.min(1, ANGLE_LERP * deltaTime);
+      this.setFacing(
+        this.facingAngle + diff * Math.min(1, ANGLE_LERP * deltaTime),
+      );
     }
 
     const speed = moveDist / Math.max(deltaTime, 1e-6);
@@ -105,14 +109,22 @@ export class Player extends GameObject {
         ? this.position.y + COOLDOWN_GAUGE_OY
         : above;
     const startAngle = -Math.PI / 2;
+    // 明るい砂の上でも見えるように、濃い輪を下に敷く
+    const strokeRing = (color: string, lineWidth: number): void => {
+      ctx.strokeStyle = '#1b2340';
+      ctx.lineWidth = lineWidth + 4;
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    };
     ctx.save();
+    ctx.lineCap = 'round';
     if (highlight) {
       // 待ち始めでも見えるように、黄色い 1 周の輪を敷く
       ctx.beginPath();
       ctx.arc(cx, cy, COOLDOWN_GAUGE_R, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 224, 102, 0.8)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      strokeRing('#c9a63c', 4);
     }
     ctx.beginPath();
     ctx.arc(
@@ -122,120 +134,24 @@ export class Player extends GameObject {
       startAngle,
       startAngle + Math.PI * 2 * progress,
     );
-    ctx.strokeStyle = highlight ? '#ffe066' : '#ffffff';
-    ctx.lineWidth = highlight ? 4 : 2;
-    ctx.lineCap = 'round';
-    ctx.stroke();
+    if (highlight) {
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else {
+      strokeRing('#ffffff', 4);
+    }
     ctx.restore();
   }
 
   draw(renderer: Renderer): void {
     const ctx = renderer.context;
-    const r = BODY_HALF;
-    const wave = Math.sin(this.animTime);
-    const tailFlap = wave * (0.18 + this.speedNorm * 0.45);
-    const idleFlap = wave * 0.1;
-
-    ctx.save();
-    ctx.translate(this.position.x, this.position.y);
-    ctx.rotate(this.facingAngle);
-
-    // ── Tail fin (crescent), pivots from base ───────────────────────────────
-    ctx.save();
-    ctx.translate(-r * 0.85, 0);
-    ctx.rotate(tailFlap);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-r * 0.55, -r * 0.6);
-    ctx.quadraticCurveTo(-r * 0.3, 0, -r * 0.55, r * 0.6);
-    ctx.closePath();
-    ctx.fillStyle = COLOR_BACK;
-    ctx.fill();
-    ctx.strokeStyle = COLOR_DARK;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-
-    // ── Body (long, sleek) ──────────────────────────────────────────────────
-    const grad = ctx.createLinearGradient(0, -r * 0.42, 0, r * 0.42);
-    grad.addColorStop(0, COLOR_BACK);
-    grad.addColorStop(0.55, COLOR_MID);
-    grad.addColorStop(1, COLOR_BELLY);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.85, r * 0.34, 0, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.strokeStyle = COLOR_DARK;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // ── Bill (long pointed snout) ───────────────────────────────────────────
-    ctx.beginPath();
-    ctx.moveTo(r * 0.78, -r * 0.05);
-    ctx.lineTo(r * 1.55, 0);
-    ctx.lineTo(r * 0.78, r * 0.05);
-    ctx.closePath();
-    ctx.fillStyle = COLOR_DARK;
-    ctx.fill();
-
-    // ── Dorsal fin (sail), gentle sway ──────────────────────────────────────
-    ctx.save();
-    ctx.translate(-r * 0.1, -r * 0.3);
-    ctx.rotate(idleFlap * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.3, 0);
-    ctx.lineTo(r * 0.1, -r * 0.65);
-    ctx.lineTo(r * 0.3, 0);
-    ctx.closePath();
-    ctx.fillStyle = COLOR_BACK;
-    ctx.fill();
-    ctx.strokeStyle = COLOR_DARK;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-
-    // ── Pectoral fin (side), flaps with movement ────────────────────────────
-    ctx.save();
-    ctx.translate(r * 0.05, r * 0.2);
-    ctx.rotate(0.45 + tailFlap * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-r * 0.42, r * 0.22);
-    ctx.lineTo(-r * 0.05, r * 0.06);
-    ctx.closePath();
-    ctx.fillStyle = COLOR_BACK;
-    ctx.fill();
-    ctx.strokeStyle = COLOR_DARK;
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-    ctx.restore();
-
-    // ── Lateral stripe (subtle) ─────────────────────────────────────────────
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.7, r * 0.02);
-    ctx.quadraticCurveTo(0, -r * 0.04, r * 0.7, r * 0.02);
-    ctx.strokeStyle = 'rgba(13, 40, 66, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // ── Gill line ───────────────────────────────────────────────────────────
-    ctx.beginPath();
-    ctx.moveTo(r * 0.32, -r * 0.2);
-    ctx.quadraticCurveTo(r * 0.26, 0, r * 0.32, r * 0.2);
-    ctx.strokeStyle = 'rgba(13, 40, 66, 0.55)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // ── Eye ─────────────────────────────────────────────────────────────────
-    ctx.beginPath();
-    ctx.arc(r * 0.48, -r * 0.12, r * 0.075, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(r * 0.5, -r * 0.12, r * 0.045, 0, Math.PI * 2);
-    ctx.fillStyle = '#000000';
-    ctx.fill();
-
-    ctx.restore();
+    const { x, y } = this.position;
+    const step = Math.floor(this.animTime / (Math.PI / 2));
+    const frame = SWIM_FRAMES[step % SWIM_FRAMES.length];
+    drawShadow(ctx, x, y + 28, 26);
+    drawSprite(ctx, `swordfish_${this.facing.tilt}_${frame}`, x, y, {
+      flip: this.facing.flip,
+    });
   }
 }

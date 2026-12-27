@@ -219,9 +219,10 @@ body {
 }
 
 #help-list canvas {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 #help-list strong {

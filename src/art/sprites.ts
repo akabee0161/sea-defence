@@ -4,6 +4,9 @@ import type { SeabedName, ToyName } from './spriteNames.ts';
 /** ゲームの中での 1 画素の大きさ（px） */
 export const PIXEL = 2;
 
+/** 仲間の足元の影 */
+export const ALLY_SHADOW = { radius: 18, y: 26 } as const;
+
 const OUTLINE = [0x1b, 0x23, 0x40] as const;
 const SILHOUETTE = [0xdf, 0xf3, 0xff] as const;
 const SHADOW_COLOR = 'rgba(12, 26, 64, 0.28)';
@@ -123,7 +126,9 @@ function warnMissing(name: string): void {
   console.warn(`読み込んでいない絵は描きません: ${name}`);
 }
 
-const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
+/** 2px の格子にそろえる */
+export const snap = (value: number): number =>
+  Math.round(value / PIXEL) * PIXEL;
 
 /** (x, y) が絵の中心 */
 export function drawSprite(
@@ -153,6 +158,20 @@ export function drawSprite(
     width,
     height,
   );
+}
+
+/** 等倍の写し。画面の部品（DOM）に置く。大きさは CSS で決める */
+export function spriteCanvas(name: ToyName): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  const sprite = toys.get(name);
+  if (!sprite) {
+    warnMissing(name);
+    return canvas;
+  }
+  canvas.width = sprite.normal.width;
+  canvas.height = sprite.normal.height;
+  canvas.getContext('2d')?.drawImage(sprite.normal, 0, 0);
+  return canvas;
 }
 
 /** (x, y) が絵の左上 */

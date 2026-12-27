@@ -1,69 +1,82 @@
-/** 話に出す大きな絵（200×200、透明の地）。今ある絵を大きくした仮の物。 */
+/** 話と題の絵を canvas に組み立てる。 */
+import { SCENES, type Scene, TITLE_SCENE } from '../art/scenes.ts';
+import { cellRandom, SAND } from '../art/seabedTiles.ts';
+import { drawSprite } from '../art/sprites.ts';
 import type { StoryArt } from '../defs/storyDefs.ts';
-import { Enemy, type EnemyKind } from '../entities/Enemy.ts';
-import { Player } from '../entities/Player.ts';
-import { Vector2D } from '../utils/Vector2D.ts';
-import { getAllyImage } from './allyImage.ts';
-import { drawCrackedEggIcon, drawEggIcon } from './eggIcon.ts';
-import { Renderer } from './Renderer.ts';
 
-const SIZE = 200;
-const EGG_R = 60;
-/** 体の横幅が、絵の 8 割になる大きさ */
-const BODY_W = SIZE * 0.8;
+const STORY_SIZE = 200;
+const TITLE_WIDTH = 400;
+const TITLE_HEIGHT = 700;
+const LOGO_Y = 130;
 
-/** 体の左右の端（中心から）に合わせて、拡大して中央に描く */
-function drawCentered(
-  renderer: Renderer,
-  left: number,
-  right: number,
-  draw: () => void,
+function drawScene(
+  ctx: CanvasRenderingContext2D,
+  { zoom, bands, sand, parts }: Scene,
 ): void {
-  const ctx = renderer.context;
-  const scale = BODY_W / (right - left);
-  ctx.save();
-  ctx.translate(SIZE / 2, SIZE / 2);
-  ctx.scale(scale, scale);
-  ctx.translate(-(left + right) / 2, 0);
-  draw();
-  ctx.restore();
-}
-
-function drawShark(renderer: Renderer, kind: EnemyKind): void {
-  const shark = new Enemy([new Vector2D(0, 0)], kind);
-  shark.showHpBar = false;
-  drawCentered(renderer, -1.6 * shark.radius, 1.3 * shark.radius, () =>
-    shark.draw(renderer),
-  );
-}
-
-export function getStoryImage(art: StoryArt): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const renderer = new Renderer(canvas);
-  const ctx = renderer.context;
-
-  switch (art) {
-    case 'swordfish':
-      // 尾の先が -39、くちばしの先が 43
-      drawCentered(renderer, -39, 43, () => new Player(0, 0).draw(renderer));
-      break;
-    case 'shark':
-      drawShark(renderer, 'small');
-      break;
-    case 'boss':
-      drawShark(renderer, 'boss');
-      break;
-    case 'egg':
-      drawEggIcon(ctx, SIZE / 2, SIZE / 2, EGG_R);
-      break;
-    case 'crackedEgg':
-      drawCrackedEggIcon(ctx, SIZE / 2, SIZE / 2, EGG_R);
-      break;
-    default:
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(getAllyImage(art), 0, 0, SIZE, SIZE);
+  const { width, height } = ctx.canvas;
+  let y = 0;
+  for (const band of bands) {
+    ctx.fillStyle = band.color;
+    ctx.fillRect(0, y, width, band.height * zoom);
+    // 帯の境目を、1 画素おきの点でなじませる
+    for (let x = 0; y > 0 && x < width; x += zoom * 4) {
+      ctx.fillRect(x, y - zoom, zoom * 2, zoom);
+    }
+    y += band.height * zoom;
   }
-  return canvas;
+  if (sand > 0) drawSand(ctx, height - sand * zoom, zoom);
+  for (const { sprite, x, y: partY, flip } of parts) {
+    drawSprite(ctx, sprite, x * zoom, partY * zoom, { flip, zoom });
+  }
+}
+
+function drawSand(
+  ctx: CanvasRenderingContext2D,
+  top: number,
+  zoom: number,
+): void {
+  const { width, height } = ctx.canvas;
+  ctx.fillStyle = SAND.edge;
+  ctx.fillRect(0, top, width, zoom);
+  ctx.fillStyle = SAND.base;
+  ctx.fillRect(0, top + zoom, width, height - top - zoom);
+  ctx.fillStyle = SAND.shade;
+  const cell = zoom * 6;
+  for (let row = 0; top + (row + 1) * cell < height; row++) {
+    for (let col = 0; col * cell < width; col++) {
+      if (cellRandom(col, row, 7) > 0.3) continue;
+      const shift = Math.floor(cellRandom(col, row, 8) * 4) * zoom;
+      ctx.fillRect(
+        col * cell + shift,
+        top + zoom * 3 + row * cell,
+        zoom * 2,
+        zoom,
+      );
+    }
+  }
+}
+
+function sceneCanvas(
+  scene: Scene,
+  width: number,
+  height: number,
+): CanvasRenderingContext2D {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to get 2D canvas context');
+  drawScene(ctx, scene);
+  return ctx;
+}
+
+/** 話の 1 枚の絵（200×200） */
+export const getStoryImage = (art: StoryArt): HTMLCanvasElement =>
+  sceneCanvas(SCENES[art], STORY_SIZE, STORY_SIZE).canvas;
+
+/** 題の画面いっぱいの絵（400×700） */
+export function getTitleImage(): HTMLCanvasElement {
+  const ctx = sceneCanvas(TITLE_SCENE, TITLE_WIDTH, TITLE_HEIGHT);
+  drawSprite(ctx, 'logo', TITLE_WIDTH / 2, LOGO_Y, { zoom: 4 });
+  return ctx.canvas;
 }

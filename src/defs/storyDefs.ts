@@ -1,5 +1,4 @@
 /** 話の文と、いつ出すか。文は改行を含めて 2 行・1 行 14 文字まで。 */
-import type { SpotKind } from './mapDefs.ts';
 
 export type StoryId =
   | 'opening'
@@ -12,13 +11,27 @@ export type StoryId =
   | 'before6'
   | 'ending';
 
+/** 話の 1 枚ごとの絵。組み立ては art/scenes.ts */
 export type StoryArt =
-  | SpotKind
-  | 'swordfish'
-  | 'shark'
-  | 'boss'
-  | 'egg'
-  | 'crackedEgg';
+  | 'eggsAsleep'
+  | 'sharkHungry'
+  | 'heroSets'
+  | 'eggCracks'
+  | 'octopusBorn'
+  | 'coralBlocks'
+  | 'coralBorn'
+  | 'crabTalks'
+  | 'crabBorn'
+  | 'hermitWaits'
+  | 'hermitBorn'
+  | 'eelReaches'
+  | 'eelBorn'
+  | 'bossFlees'
+  | 'sharksReturn'
+  | 'everyone'
+  | 'eggsHatch'
+  | 'babiesSwim'
+  | 'thankYou';
 
 export interface StoryPage {
   art: StoryArt;
@@ -27,48 +40,54 @@ export interface StoryPage {
 
 export const STORIES: Record<StoryId, readonly StoryPage[]> = {
   opening: [
-    { art: 'egg', text: 'しずかな うみに\nたまごが ありました。' },
+    { art: 'eggsAsleep', text: 'しずかな うみに\nたまごが ありました。' },
     {
-      art: 'shark',
+      art: 'sharkHungry',
       text: 'おなかを すかせた サメが\nたまごを ねらっています。',
     },
     {
-      art: 'swordfish',
+      art: 'heroSets',
       text: '「ぼくが まもる！」\nカジキは およぎだしました。',
     },
   ],
   after1: [
-    { art: 'crackedEgg', text: 'まもった たまごに\nひびが はいったよ！' },
-    { art: 'octopus', text: '「もうすぐ うまれるよ。」\nなかまが ふえるね！' },
+    { art: 'eggCracks', text: 'まもった たまごに\nひびが はいったよ！' },
+    {
+      art: 'octopusBorn',
+      text: '「もうすぐ うまれるよ。」\nなかまが ふえるね！',
+    },
   ],
   before2: [
-    { art: 'coral', text: '「みちを ふさげば\nサメは とまるよ。」' },
-    { art: 'coral', text: 'サンゴの なかまが\nうまれます。' },
+    { art: 'coralBlocks', text: '「みちを ふさげば\nサメは とまるよ。」' },
+    { art: 'coralBorn', text: 'サンゴの なかまが\nうまれます。' },
   ],
   before3: [
-    { art: 'crab', text: '「チョキチョキ！\nぼくも たたかう！」' },
-    { art: 'crab', text: 'カニの なかまが\nうまれます。' },
+    { art: 'crabTalks', text: '「チョキチョキ！\nぼくも たたかう！」' },
+    { art: 'crabBorn', text: 'カニの なかまが\nうまれます。' },
   ],
   before4: [
-    { art: 'hermit_crab', text: '「ここで\nまちぶせ しよう。」' },
-    { art: 'hermit_crab', text: 'ヤドカリの なかまが\nうまれます。' },
+    { art: 'hermitWaits', text: '「ここで\nまちぶせ しよう。」' },
+    { art: 'hermitBorn', text: 'ヤドカリの なかまが\nうまれます。' },
   ],
   before5: [
-    { art: 'eel', text: '「とおくの サメは\nまかせて。」' },
-    { art: 'eel', text: 'ウツボの なかまが\nうまれます。' },
+    { art: 'eelReaches', text: '「とおくの サメは\nまかせて。」' },
+    { art: 'eelBorn', text: 'ウツボの なかまが\nうまれます。' },
   ],
   after5: [
-    { art: 'boss', text: 'おおきな サメは\nにげていきました。' },
-    { art: 'shark', text: 'でも、もっと たくさんの\nなかまを つれて くるよ！' },
+    { art: 'bossFlees', text: 'おおきな サメは\nにげていきました。' },
+    {
+      art: 'sharksReturn',
+      text: 'でも、もっと たくさんの\nなかまを つれて くるよ！',
+    },
   ],
-  before6: [{ art: 'swordfish', text: '「みんなで さいごまで\nまもろう！」' }],
+  before6: [{ art: 'everyone', text: '「みんなで さいごまで\nまもろう！」' }],
   ending: [
     {
-      art: 'crackedEgg',
+      art: 'eggsHatch',
       text: 'あさひの なか、たまごが\nいっせいに かえりました。',
     },
-    { art: 'octopus', text: 'あかちゃんたちが うみへ\nおよぎだします。' },
-    { art: 'swordfish', text: '「ありがとう、カジキ！」' },
+    { art: 'babiesSwim', text: 'あかちゃんたちが うみへ\nおよぎだします。' },
+    { art: 'thankYou', text: '「ありがとう、カジキ！」' },
   ],
 };
 

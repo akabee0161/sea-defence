@@ -9,6 +9,13 @@ export interface TilePlacement {
   row: number;
 }
 
+/** 砂の色。道の絵（palette の seabed_path_*・seabed_edge）と同じ */
+export const SAND = {
+  base: '#f3d9a0',
+  shade: '#e6c484',
+  edge: '#b98a4e',
+} as const;
+
 const SIDES = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] } as const;
 type Side = keyof typeof SIDES;
 const SIDE_NAMES = ['n', 'e', 's', 'w'] as const;
@@ -22,7 +29,7 @@ const DECORATIONS = ['weed_a', 'weed_b', 'stone_a', 'stone_b'] as const;
 const DECORATION_RATE = 0.3;
 
 /** マスの番号だけで決まる 0 以上 1 未満の数。salt を変えると別の並びになる */
-function cellRandom(col: number, row: number, salt: number): number {
+export function cellRandom(col: number, row: number, salt: number): number {
   let h =
     Math.imul(col + 1, 374761393) ^
     Math.imul(row + 1, 668265263) ^
@@ -31,7 +38,7 @@ function cellRandom(col: number, row: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
 }
 
-function seaTile(col: number, row: number): SeabedName {
+export function seaTile(col: number, row: number): SeabedName {
   const r = cellRandom(col, row, 0);
   if (r < 0.5) return 'sea_a';
   return r < 0.75 ? 'sea_b' : 'sea_c';

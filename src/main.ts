@@ -10,7 +10,7 @@ import {
   firstScreen,
   type Screen,
 } from './core/screenFlow.ts';
-import { getStoryImage } from './core/storyImage.ts';
+import { getTitleImage } from './core/storyImage.ts';
 import { ALLY_HELP, allyKindsIn } from './defs/allyHelp.ts';
 import { getStage } from './defs/stageDefs.ts';
 import { GRID_OFFSET_Y, TILE_SIZE } from './level/MapGrid.ts';
@@ -242,7 +242,7 @@ const waited = new Promise<void>((resolve) =>
   setTimeout(resolve, SPRITE_WAIT_MS),
 );
 Promise.race([loadSprites(), waited]).then(() => {
-  document.getElementById('title-art')?.append(getStoryImage('swordfish'));
+  document.getElementById('title-art')?.append(getTitleImage());
   go(firstScreen(location.search));
   requestAnimationFrame(syncUI);
 });

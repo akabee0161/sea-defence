@@ -66,8 +66,6 @@ export class Enemy extends GameObject {
   private dying = false;
   private dyingTimer = 0;
   private stunTimer = 0;
-  /** 話の絵では HP の棒を出さない */
-  showHpBar = true;
   private hitShakeTimer = 0;
 
   constructor(waypoints: Vector2D[], kind: EnemyKind = 'small', goalIdx = 0) {
@@ -170,7 +168,7 @@ export class Enemy extends GameObject {
     drawSprite(ctx, `shark_${id}_${this.facing.tilt}_${this.frame}`, x, y, {
       flip: this.facing.flip,
     });
-    if (this.showHpBar) this.drawHpBar(renderer, x);
+    this.drawHpBar(renderer, x);
   }
 
   private get frame(): (typeof SWIM_FRAMES)[number] | 'eat' {

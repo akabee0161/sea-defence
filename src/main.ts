@@ -1,7 +1,7 @@
 import './style.css';
 import { getAllyImage } from './core/allyImage.ts';
 import { Game } from './core/Game.ts';
-import { nextStageId, stageIdFromUrl } from './core/stageFlow.ts';
+import { firstScreen, nextStageId } from './core/screenFlow.ts';
 import { ALLY_HELP, allyKindsIn } from './defs/allyHelp.ts';
 import { getStage } from './defs/stageDefs.ts';
 import { GRID_OFFSET_Y, TILE_SIZE } from './level/MapGrid.ts';
@@ -25,7 +25,8 @@ const createGame = (id: number): Game =>
     hasNextStage: nextStageId(id) !== null,
   });
 
-let stageId = stageIdFromUrl(location.search);
+const first = firstScreen(location.search);
+let stageId = first.type === 'stage' ? first.id : 1;
 let game = createGame(stageId);
 game.start();
 

@@ -25,6 +25,7 @@ const EAT_FRAME_TIME = 0.3;
 
 const HP_BAR_H = 4;
 const HP_BAR_GAP = 6; // 絵の上端との間
+const HP_BAR_MIN_Y = GRID.offsetY + 4; // これより上は画面の上の表示に隠れる
 
 /** 絵の名前と大きさ（px）。top は中心から絵の上端まで、影は中心から足元まで */
 const SHARK_ART = {
@@ -201,7 +202,9 @@ export class Enemy extends GameObject {
   private drawHpBar(renderer: Renderer, x: number): void {
     const { top } = SHARK_ART[this.kind];
     const width = snap(Math.max(this.radius * 2.6, 28));
-    const y = this.position.y - top[this.facing.tilt] - HP_BAR_GAP - HP_BAR_H;
+    const above =
+      this.position.y - top[this.facing.tilt] - HP_BAR_GAP - HP_BAR_H;
+    const y = Math.max(HP_BAR_MIN_Y, above);
     renderer.drawGauge(x, y, width, HP_BAR_H, this.hp / this.maxHp);
   }
 

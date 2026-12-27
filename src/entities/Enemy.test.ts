@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Renderer } from '../core/Renderer.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import { Enemy, type EnemyKind } from './Enemy.ts';
 
@@ -52,5 +53,33 @@ describe('倒したサメ', () => {
     const shark = new Enemy([new Vector2D(100, 300), new Vector2D(100, 600)]);
     shark.update(DT);
     expect(shark.fleeOffset).toBe(0);
+  });
+});
+
+describe('HP の棒', () => {
+  /** 描いた棒の、上の辺の y */
+  const gaugeY = (kind: EnemyKind, y: number): number => {
+    let top = Number.NaN;
+    const renderer = {
+      context: { fillRect: () => {} },
+      drawGauge: (_x: number, gaugeTop: number) => {
+        top = gaugeTop;
+      },
+    } as unknown as Renderer;
+    const shark = new Enemy(
+      [new Vector2D(100, y), new Vector2D(100, 600)],
+      kind,
+    );
+    shark.update(DT);
+    shark.draw(renderer);
+    return top;
+  };
+
+  it('画面に入ったばかりの大きなサメでも、上の表示に隠れない', () => {
+    expect(gaugeY('boss', 75)).toBeGreaterThanOrEqual(54);
+  });
+
+  it('下まで来たら、絵の上に出す', () => {
+    expect(gaugeY('boss', 400)).toBeLessThan(400 - 62);
   });
 });

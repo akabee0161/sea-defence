@@ -907,6 +907,8 @@ export class Game {
     for (const bullet of this.bulletPool.all) bullet.draw(this.renderer);
     for (const particle of this.particlePool.all) particle.draw(this.renderer);
 
+    // 影絵はカジキの後ろ（濃いので、前に出すとカジキの顔が隠れる）
+    if (nearSpot) this.drawSpotSilhouette(nearSpot);
     this.player.draw(this.renderer);
     if (this.attackCooldown > 0 || this.cooldownFlashTimer > 0) {
       this.player.drawCooldown(
@@ -918,7 +920,6 @@ export class Game {
 
     if (this.eggPlacingPhase) this.drawEggPlacingOverlay();
     this.drawSpawnPreview();
-    if (nearSpot) this.drawSpotSilhouette(nearSpot);
     this.drawHatchingEggs();
     this.drawMessage();
 
@@ -1247,7 +1248,7 @@ export class Game {
 
   private drawEggPlacingOverlay(): void {
     const ctx = this.renderer.context;
-    const pulse = 0.55 + 0.45 * Math.sin(Date.now() / 280);
+    const pulse = 0.7 + 0.3 * Math.sin(Date.now() / 280);
     const goalCols = this.mapGrid.goalCols;
 
     for (let gi = 0; gi < goalCols.length; gi++) {
@@ -1260,17 +1261,16 @@ export class Game {
       ctx.save();
       ctx.globalAlpha = 0.35;
       drawSprite(ctx, 'nest', x, y);
-      drawSprite(ctx, 'egg', x, y);
       ctx.globalAlpha = pulse;
       this.drawRing(x, y, 26, COLOR_ACCENT, 3);
       ctx.restore();
 
       ctx.save();
-      ctx.font = `bold 12px ${FONT}`;
+      ctx.font = `bold 18px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
       ctx.strokeStyle = COLOR_PANEL;
       ctx.strokeText('ここ', x, y);
       ctx.fillStyle = COLOR_TEXT;

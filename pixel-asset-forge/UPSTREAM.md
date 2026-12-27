@@ -16,6 +16,7 @@ forge 本体も並行して開発が続く。forge の改善をこちらへ取�
 - `seabed` 型（`types/seabed/`・`palette/uses/seabed.json`・`tools/palette.py` の `TYPES`）を足した。海底と道のタイルが 25×25 で、`tile` 型の 16×16 と合わないため（2026-12-27）
 - パレットに色見本 `sd_*`・種類 `toy`・`seabed` を足し、`tools/check_colors.py` の輪郭の色見本に `sd_outline` を足した。画風の見本の色で描くため（2026-12-27）
 - `tools/toy_check.py` と輪郭の例外の一覧 `checks/toy_open.json` を足した。`toy` 型の大きさ・輪郭・余白を機械で落とすため（2026-12-27）
+- `tools/tilemap.py` に `--type`（読む型を選ぶ）と、1 マスに重ねる書き方 `a+b` を足した。`seabed` 型の飾りと曲がり角のふちを、海底・道に重ねて並べるため（2026-12-27）
 
 ## ゲームの開発が終わったら
 

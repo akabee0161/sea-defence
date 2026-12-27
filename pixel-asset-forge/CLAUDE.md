@@ -50,6 +50,7 @@
 .venv/bin/python tools/probe_colors.py a b    # 2色が区別できるか（描く前に使う）
 .venv/bin/python tools/render.py              # txt -> png（等倍と x8）
 .venv/bin/python tools/tilemap.py             # tile を 3x3 で並べる（継ぎ目の確認）
+.venv/bin/python tools/tilemap.py --type seabed --layout layouts/sea_stage1.txt  # tile でない型で組む（1 マスに重ねるのは a+b）
 .venv/bin/python tools/tilemap.py --unplaced  # どのレイアウトにも置かれていないタイル（あれば終了コード 1）
 .venv/bin/python tools/sheet.py sheets/roran.txt  # unit のシートとプレビューを出す
 .venv/bin/python tools/sheet_gif.py sheets/roran.txt  # unit の動きを状態ごとの GIF にする（README 2.7）

@@ -1,0 +1,30 @@
+# type: seabed
+# size: 25x25
+# light: top
+# bg: #1f8a8c
+# map: H=seabed_path_hi p=seabed_path_base q=seabed_path_lo
+ppppppppppppppppppppppppp
+pppppppppppppppppppqqqpqq
+pppppqqppppppppppppqqqpqq
+pppqqqqpppHpppppppppppppp
+pppqqqqpppppppppppppppppp
+pppqqqppppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+pppppppppppppppqqqppppppp
+pppppppppppppppqqqppppppp
+ppppppppppppppppppppppppp
+ppppppHpppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppHpp
+pppppppppppppppqqqppppppp
+pppppppqqppppppqqqppppppp
+pppppppqqppppppqqqppppppp
+ppppppppppppppppppppppppp
+ppppppppppppppppppppppppp
+Hpppppppppppppppppppppppp
+ppppppppHpppppppppppppppp

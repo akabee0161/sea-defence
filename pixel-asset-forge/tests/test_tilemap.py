@@ -72,6 +72,13 @@ class ComposeTest(unittest.TestCase):
         sheet = tilemap.compose([["river_nw"]], self.palette, scale=1, tile_dir=self.FIXTURES)
         self.assertEqual(sheet.size, (16, 16))
 
+    def test_names_joined_with_plus_are_stacked_in_one_cell(self):
+        below = tilemap.compose([["plain"]], self.palette, scale=1, tile_dir=self.FIXTURES)
+        both = tilemap.compose([["plain+toy_ok"]], self.palette, scale=1, tile_dir=self.FIXTURES)
+        self.assertEqual(both.size, (16, 16))
+        self.assertEqual(both.getpixel((3, 3)), (0xF0, 0x50, 0x4A, 255))   # 手前の絵
+        self.assertEqual(both.getpixel((0, 0)), below.getpixel((0, 0)))    # 手前の透明な所は奥の絵が見える
+
     def test_an_empty_layout_is_rejected(self):
         with self.assertRaises(GridError):
             tilemap.compose([[None, None]], self.palette, scale=1, tile_dir=self.FIXTURES)
@@ -133,6 +140,10 @@ class UnplacedTest(unittest.TestCase):
         (self.layouts / "b.txt").write_text("river_v rock_nw\n", encoding="utf-8")  # load_tile は tile/rock_nw.txt を探す
         self.assertEqual(tilemap.unplaced(self.tiles, self.layouts), ["set/rock_nw"])
 
+    def test_tiles_stacked_with_plus_count_as_placed(self):
+        (self.layouts / "b.txt").write_text("plain+river_v set/rock_nw\n", encoding="utf-8")
+        self.assertEqual(tilemap.unplaced(self.tiles, self.layouts), [])
+
     def test_a_missing_layout_dir_stops_instead_of_listing_every_tile(self):
         with self.assertRaises(SystemExit):
             tilemap.unplaced(self.tiles, self.layouts / "nowhere")
@@ -140,6 +151,16 @@ class UnplacedTest(unittest.TestCase):
     def test_unplaced_cannot_be_combined_with_layout(self):
         with self.assertRaises(SystemExit):
             tilemap.main(["--unplaced", "--layout", str(self.layouts / "a.txt")])
+
+
+class TypeTest(unittest.TestCase):
+    def test_type_chooses_the_asset_folder(self):
+        self.assertEqual(tilemap.tile_dir_of("tile"), REPO_ROOT / "assets" / "tile")
+        self.assertEqual(tilemap.tile_dir_of("seabed"), REPO_ROOT / "assets" / "seabed")
+
+    def test_a_type_without_assets_stops(self):
+        with self.assertRaises(SystemExit):
+            tilemap.tile_dir_of("nowhere")
 
 
 if __name__ == "__main__":

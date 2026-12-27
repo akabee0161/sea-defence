@@ -30,6 +30,8 @@ export class Enemy extends GameObject {
   private dying = false;
   private dyingTimer = 0;
   private stunTimer = 0;
+  /** 話の絵では HP の棒を出さない */
+  showHpBar = true;
   private hitShakeTimer = 0;
 
   constructor(waypoints: Vector2D[], kind: EnemyKind = 'small', goalIdx = 0) {
@@ -254,6 +256,7 @@ export class Enemy extends GameObject {
   }
 
   private drawHpBar(renderer: Renderer): void {
+    if (!this.showHpBar) return;
     const barW = Math.max(this.radius * 2.6, 28);
     const barX = this.position.x - barW / 2;
     const barY = this.position.y - this.radius * 1.65 - 6;

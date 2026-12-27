@@ -21,7 +21,9 @@
 - **プレイヤー**：画面下中央のソードフィッシュ（カジキ）。海のタップで移動、サメのタップでそのサメへ突進（威力50、クールダウン2秒）。
 - **設置**：空いている置き場所は白い点。カジキが 75px 以内に来た 1 か所だけ影絵になり、影絵をタップすると置く。白い点のタップはそこへ近づくだけ。1秒で仲間が生まれる（コスト: ひび割れ卵1個）。タップの優先順はサメ → 置き場所 → 移動（`core/tapAction.ts`）。
 - **フロー**：ビルドフェーズ → Wave → Wave クリア後に下の端のゴールをタップして経路追加 → 繰り返し（最後の Wave でクリア）。卵の場所がもう無いステージでは場所選びを飛ばす。
-- **ステージ**：1〜6。クリアすると「つぎへ」で次へ（`core/stageFlow.ts`、`?stage=N` で途中から）。
+- **ステージ**：1〜6。ステージ選択から入り、クリアすると次が開く（`?stage=N` で題と話を飛ばして始める）。
+- **画面の流れ**：題 → 話 → ステージ選択 → ステージ → 終わりの画面 → 話 → 選択（順番は `core/screenFlow.ts`）。
+- **記録**：`localStorage` のキー `sea-defence-progress` に、クリアしたステージと見た話（`core/progress.ts`）。
 
 ## 開発コマンド
 
@@ -37,6 +39,10 @@ npm run format   # Biome フォーマット自動修正（src/ 対象）
 ## 拡張時の注意
 
 - エンティティ間の参照は `Game` クラスが仲介（Mediator パターン）。
+- `Game` はステージ 1 回分だけを受け持ち、画面のことは知らない。「もういちど」は、未クリアなら `restart()`（終えた案内は繰り返さない）、クリア済みなら案内なしの新しい `Game`。画面の移動は `main.ts` の `go()` を通し、順番は `core/screenFlow.ts` が決める。
+- ステージ以外の画面は canvas にかぶせる DOM（`index.html` の `.overlay`）。`ui/overlays.ts` が「出すのは 1 枚だけ」と、開いた直後の連打よけを守る。画面を足すときは `OverlayId` と `.overlay` の `id` をそろえる。
+- ステージの中のボタンは 44px 以上にする。
+- 話を足すときの決まり：`defs/storyDefs.ts` の `StoryId` に足し、`STORIES` に文、`STORY_BEFORE` / `STORY_AFTER` に出す場所を書く。文字はひらがな・カタカナ・記号だけ、1 場面 1〜3 枚、1 枚 2 行まで、1 行 14 文字まで（`storyDefs.test.ts` が確かめる）。話の絵（`core/storyImage.ts`）は今の絵を大きくした仮の物。
 - `GameObject.active === false` のオブジェクトはループ末尾で除去。ただし `CoralWall` は Wave 間の復活のため `active` でなく `broken` フラグで破壊状態を管理する。
 - 新エンティティは `ObjectPool` を使い GC 負荷を抑える（既存の管理対象: `Bullet`, `Particle`）。
 - `TileType` は `enum`（`const enum` 不可、isolatedModules: true のため）。

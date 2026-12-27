@@ -13,6 +13,7 @@ import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
 import { getSilhouette } from './allyImage.ts';
 import { EggFlight } from './EggFlight.ts';
+import { drawCrackedEggIcon, drawEggIcon } from './eggIcon.ts';
 import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
@@ -142,7 +143,6 @@ export class Game {
   private noticeTimer = 0;
   private cooldownFlashTimer = 0;
   private startDelay = 0;
-  private readonly hasNextStage: boolean;
   private readonly tutorial: Tutorial;
 
   private damageFlashTimer = 0;
@@ -159,13 +159,9 @@ export class Game {
   constructor(
     canvas: HTMLCanvasElement,
     stage: StageDef,
-    {
-      hasNextStage = false,
-      tutorial = true,
-    }: { hasNextStage?: boolean; tutorial?: boolean } = {},
+    { tutorial = true }: { tutorial?: boolean } = {},
   ) {
     this.stage = stage;
-    this.hasNextStage = hasNextStage;
     this.tutorial = new Tutorial(tutorial ? stage.tutorial : []);
     this.renderer = new Renderer(canvas);
     this.mapGrid = new MapGrid(stage.map);
@@ -208,10 +204,6 @@ export class Game {
     this.running = false;
     cancelAnimationFrame(this.rafId);
     this.inputHandler.destroy();
-  }
-
-  togglePause(): void {
-    this.setPaused(!this._isPaused);
   }
 
   setPaused(paused: boolean): void {
@@ -347,9 +339,6 @@ export class Game {
   }
   get isGameClear(): boolean {
     return this.waveManager.isGameClear;
-  }
-  get isPaused(): boolean {
-    return this._isPaused;
   }
   get isEggPlacing(): boolean {
     return this.eggPlacingPhase;
@@ -934,9 +923,6 @@ export class Game {
     this.drawHUD();
     this.drawEggFlight();
 
-    if (this._isPaused && !this.gameOver && !this.waveManager.isGameClear) {
-      this.drawPausedOverlay();
-    }
     if (
       this.waveClearPhase &&
       this.eggFlight.flying.length === 0 &&
@@ -1097,7 +1083,7 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, r.width, 50);
 
-    this.drawHudCrackedEggIcon(ctx, HUD_EGG_X, HUD_EGG_Y, 9);
+    drawCrackedEggIcon(ctx, HUD_EGG_X, HUD_EGG_Y, 9);
     r.drawText(
       `×${this.shownCrackedEggs}`,
       new Vector2D(31, 30),
@@ -1115,11 +1101,11 @@ export class Game {
 
     ctx.save();
     ctx.textBaseline = 'middle';
-    ctx.textAlign = 'right';
+    ctx.textAlign = 'left';
     ctx.font = `bold 13px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    // 右のボタン（?・⏸・↩・▶ か「つぎへ」）の分を空ける
-    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 195, CY);
+    // 右のボタンの幅が変わっても重ならないように、左から書く
+    ctx.fillText(`${this.scoreManager.total}てん`, 118, CY);
     ctx.restore();
   }
 
@@ -1130,8 +1116,8 @@ export class Game {
       const eased = progress * progress * (3 - 2 * progress);
       const x = from.x + (HUD_EGG_X - from.x) * eased;
       const y = from.y + (HUD_EGG_Y - from.y) * eased;
-      if (progress < 0.5) this.drawHudEggIcon(ctx, x, y, 9);
-      else this.drawHudCrackedEggIcon(ctx, x, y, 10);
+      if (progress < 0.5) drawEggIcon(ctx, x, y, 9);
+      else drawCrackedEggIcon(ctx, x, y, 10);
     }
   }
 
@@ -1178,110 +1164,6 @@ export class Game {
     ctx.restore();
   }
 
-  private drawHudCrackedEggIcon(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    r: number,
-  ): void {
-    const pivotOffset = r * 0.65;
-    const openAngle = Math.PI * 0.42;
-
-    ctx.save();
-
-    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.1);
-    grd.addColorStop(0, 'rgba(255, 255, 200, 0.85)');
-    grd.addColorStop(0.5, 'rgba(255, 220, 80,  0.50)');
-    grd.addColorStop(1, 'rgba(255, 200, 50,  0)');
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.1, 0, Math.PI * 2);
-    ctx.fillStyle = grd;
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.translate(0, pivotOffset);
-    ctx.rotate(-openAngle);
-    ctx.translate(0, -pivotOffset);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, Math.PI / 2, (3 * Math.PI) / 2);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 185, 55, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200, 110, 10, 0.60)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.translate(0, pivotOffset);
-    ctx.rotate(openAngle);
-    ctx.translate(0, -pivotOffset);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 210, 90, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200, 110, 10, 0.60)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(r * 0.25, -r * 0.35, r * 0.26, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  private drawHudEggIcon(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    r: number,
-  ): void {
-    ctx.save();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 185, 55, 0.92)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 230, 130, 0.45)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(200, 110, 10, 0.60)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.3, cy - r * 0.32, r * 0.28, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  private drawPausedOverlay(): void {
-    const r = this.renderer;
-    const cx = r.width / 2;
-    const cy = r.height / 2;
-
-    r.context.fillStyle = 'rgba(0,0,0,0.35)';
-    r.context.fillRect(0, 0, r.width, r.height);
-
-    r.context.font = `bold 52px ${FONT}`;
-    r.context.fillStyle = 'rgba(255,255,255,0.85)';
-    r.context.textAlign = 'center';
-    r.context.fillText('ひとやすみ', cx, cy + 18);
-    r.context.textAlign = 'left';
-  }
-
   private drawWaveClearOverlay(): void {
     const r = this.renderer;
     const ctx = r.context;
@@ -1309,7 +1191,7 @@ export class Game {
 
       ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 6);
+      ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 6);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 26);
 
       ctx.font = `13px ${FONT}`;
@@ -1320,7 +1202,7 @@ export class Game {
       ctx.fillStyle = '#f1c40f';
       ctx.fillText(`ごうけい +${d.total}`, cx, cy + 82);
 
-      this.drawHudCrackedEggIcon(ctx, cx - 66, cy + 106, 8);
+      drawCrackedEggIcon(ctx, cx - 66, cy + 106, 8);
       ctx.font = `15px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
       ctx.fillText(`+${d.crackedEggsEarned} もらったよ！`, cx + 8, cy + 106);
@@ -1359,7 +1241,7 @@ export class Game {
 
       ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 40);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
       ctx.font = `14px ${FONT}`;
@@ -1370,14 +1252,6 @@ export class Game {
     ctx.font = `bold 20px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
     ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
-
-    ctx.font = `14px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText(
-      this.hasNextStage ? '「つぎへ」で つぎの ステージ' : '↩ で もういちど',
-      cx,
-      cy + 152,
-    );
 
     ctx.textAlign = 'left';
   }
@@ -1514,7 +1388,7 @@ export class Game {
 
       ctx.save();
       ctx.globalAlpha = 0.35;
-      this.drawHudEggIcon(ctx, x, y, 9);
+      drawEggIcon(ctx, x, y, 9);
       ctx.restore();
 
       ctx.save();
@@ -1555,7 +1429,7 @@ export class Game {
 
       ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#c8e88a';
-      ctx.fillText(`まもった たまご +${d.eggScore}`, cx, cy + 40);
+      ctx.fillText(`まもった たまご ${d.eggs}こ +${d.eggScore}`, cx, cy + 40);
       ctx.fillText(`はやさ +${d.timeBonus}`, cx, cy + 62);
 
       ctx.font = `14px ${FONT}`;
@@ -1566,10 +1440,6 @@ export class Game {
     ctx.font = `bold 18px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
     ctx.fillText(`ぜんぶで ${this.scoreManager.total} てん`, cx, cy + 122);
-
-    ctx.font = `14px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('↩ で もういちど', cx, cy + 152);
 
     ctx.textAlign = 'left';
   }

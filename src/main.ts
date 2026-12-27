@@ -1,10 +1,21 @@
 import './style.css';
 import { getAllyImage } from './core/allyImage.ts';
-import { Game } from './core/Game.ts';
-import { nextStageId, stageIdFromUrl } from './core/stageFlow.ts';
+import { Game, type GamePhase } from './core/Game.ts';
+import { ProgressStore } from './core/progress.ts';
+import {
+  afterClear,
+  afterTitle,
+  enterStage,
+  firstScreen,
+  type Screen,
+} from './core/screenFlow.ts';
+import { getStoryImage } from './core/storyImage.ts';
 import { ALLY_HELP, allyKindsIn } from './defs/allyHelp.ts';
 import { getStage } from './defs/stageDefs.ts';
 import { GRID_OFFSET_Y, TILE_SIZE } from './level/MapGrid.ts';
+import { showOverlay } from './ui/overlays.ts';
+import { renderSelect } from './ui/selectView.ts';
+import { openStory } from './ui/storyView.ts';
 
 const COLS = 8;
 const ROWS = 13;
@@ -20,59 +31,161 @@ canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
 const gameCanvas = canvas;
-const createGame = (id: number): Game =>
-  new Game(gameCanvas, getStage(id), {
-    hasNextStage: nextStageId(id) !== null,
-  });
 
-let stageId = stageIdFromUrl(location.search);
-let game = createGame(stageId);
-game.start();
+const progress = new ProgressStore(() => window.localStorage);
 
-/** クリアして次があるときの、次のステージ */
-const clearedNext = (): number | null =>
-  game.isGameClear ? nextStageId(stageId) : null;
+/** 遊んでいるステージ。題・話・選択の間は null */
+let game: Game | null = null;
+let stageId = 1;
+/** 終わりの画面を、状態が変わったときに 1 度だけ出すための控え */
+let lastPhase: GamePhase | null = null;
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────
 
-const btnStartWave = document.getElementById(
-  'btn-start-wave',
-) as HTMLButtonElement | null;
-const btnPause = document.getElementById(
-  'btn-pause',
-) as HTMLButtonElement | null;
-const btnRestart = document.getElementById(
-  'btn-restart',
-) as HTMLButtonElement | null;
-
-// ── Button wiring ─────────────────────────────────────────────────────────────
-
-btnStartWave?.addEventListener('click', () => {
-  const next = clearedNext();
-  if (next === null) {
-    game.startNextWave();
-    return;
+const button = (id: string): HTMLButtonElement => {
+  const element = document.getElementById(id);
+  if (!(element instanceof HTMLButtonElement)) {
+    throw new Error(`Button #${id} not found`);
   }
-  game.stop();
-  stageId = next;
-  game = createGame(stageId);
+  return element;
+};
+const onClick = (id: string, listener: () => void): void => {
+  button(id).addEventListener('click', listener);
+};
+
+const btnStartWave = button('btn-start-wave');
+const btnResultMain = button('btn-result-main');
+const btnResultSub = button('btn-result-sub');
+
+// ── 画面の移動（すべてここを通す） ───────────────────────────────────────────
+
+function stopGame(): void {
+  game?.stop();
+  game = null;
+}
+
+function startStage(id: number): void {
+  stopGame();
+  stageId = id;
+  lastPhase = null;
+  // クリア済みのステージでは案内を出さない
+  const tutorial = !progress.current.cleared.includes(id);
+  game = new Game(gameCanvas, getStage(id), { tutorial });
+  showOverlay(null);
   game.holdStart();
   game.start();
-});
-btnPause?.addEventListener('click', () => {
-  game.togglePause();
-});
-btnRestart?.addEventListener('click', () => {
+}
+
+function go(screen: Screen): void {
+  switch (screen.type) {
+    case 'stage':
+      startStage(screen.id);
+      break;
+    case 'story':
+      stopGame();
+      openStory(screen.id, () => {
+        progress.markSeen(screen.id);
+        go(screen.next);
+      });
+      break;
+    case 'select':
+      stopGame();
+      renderSelect(progress.current, (id) =>
+        go(enterStage(id, progress.current)),
+      );
+      showOverlay('select');
+      break;
+    case 'title':
+      stopGame();
+      showOverlay('title');
+      break;
+  }
+}
+
+/** 未クリアは restart（終えた案内は繰り返さない）。クリア済みは案内なしで作り直す */
+function retryStage(): void {
+  if (!game || progress.current.cleared.includes(stageId)) {
+    startStage(stageId);
+    return;
+  }
   game.restart();
-});
+  lastPhase = null;
+  showOverlay(null);
+  game.holdStart();
+}
+
+const leaveStage = (): void => go({ type: 'select' });
+
+document.getElementById('title-art')?.append(getStoryImage('swordfish'));
+onClick('btn-start', () => go(afterTitle(progress.current)));
+
+// ── 上のボタン ───────────────────────────────────────────────────────────────
+
+function openMenu(): void {
+  game?.setPaused(true);
+  showOverlay('menu');
+}
+
+/** かぶせた画面を閉じて、遊びに戻る */
+function resume(): void {
+  showOverlay(null);
+  game?.setPaused(false);
+}
+
+btnStartWave.addEventListener('click', () => game?.startNextWave());
+onClick('btn-pause', openMenu);
+
+// ── ひとやすみと、確かめ ─────────────────────────────────────────────────────
+
+const confirmText = document.getElementById('confirm-text');
+let onConfirm: () => void = () => {};
+
+function confirmThen(text: string, action: () => void): void {
+  if (confirmText) confirmText.textContent = text;
+  onConfirm = action;
+  showOverlay('confirm');
+}
+
+onClick('btn-resume', resume);
+onClick('btn-retry', () => confirmThen('はじめから やりなおす？', retryStage));
+onClick('btn-quit', () => confirmThen('ステージを やめる？', leaveStage));
+onClick('btn-confirm-no', () => showOverlay('menu'));
+onClick('btn-confirm-yes', () => onConfirm());
+
+// ── 終わりの画面のボタン ─────────────────────────────────────────────────────
+
+interface ResultButton {
+  label: string;
+  action: () => void;
+}
+let resultActions: { main: ResultButton; sub: ResultButton } | null = null;
+
+function showResult(phase: 'clear' | 'gameOver'): void {
+  const retry = { label: 'もういちど', action: retryStage };
+  resultActions =
+    phase === 'clear'
+      ? {
+          main: {
+            label: 'つぎへ',
+            action: () => go(afterClear(stageId, progress.current)),
+          },
+          sub: retry,
+        }
+      : {
+          main: retry,
+          sub: { label: 'ステージを えらぶ', action: leaveStage },
+        };
+  btnResultMain.textContent = resultActions.main.label;
+  btnResultSub.textContent = resultActions.sub.label;
+  showOverlay('result');
+}
+
+btnResultMain.addEventListener('click', () => resultActions?.main.action());
+btnResultSub.addEventListener('click', () => resultActions?.sub.action());
 
 // ── なかまの せつめい ─────────────────────────────────────────────────────────
 
-const help = document.getElementById('help');
 const helpList = document.getElementById('help-list');
-const topBar = document.getElementById('top-bar');
-/** 開く前から一時停止していたら、閉じても止めたままにする */
-let pausedBeforeHelp = false;
 
 function helpItem(kind: ReturnType<typeof allyKindsIn>[number]): HTMLLIElement {
   const image = document.createElement('canvas');
@@ -93,47 +206,41 @@ function helpItem(kind: ReturnType<typeof allyKindsIn>[number]): HTMLLIElement {
   return item;
 }
 
-function setHelpOpen(open: boolean): void {
-  if (!help) return;
-  help.hidden = !open;
-  // 画面の下に隠れたボタンを、キーボードでも押せないようにする
-  if (topBar) topBar.inert = open;
-}
-
-document.getElementById('btn-help')?.addEventListener('click', () => {
-  pausedBeforeHelp = game.isPaused;
-  game.setPaused(true);
+onClick('btn-help', () => {
+  game?.setPaused(true);
   const spots = getStage(stageId).map.placementSpots;
   helpList?.replaceChildren(...allyKindsIn(spots).map(helpItem));
-  setHelpOpen(true);
+  showOverlay('help');
 });
-document.getElementById('btn-help-close')?.addEventListener('click', () => {
-  setHelpOpen(false);
-  game.setPaused(pausedBeforeHelp);
-});
+onClick('btn-help-close', resume);
 
 // ── UI sync loop (rAF — keeps button states fresh) ────────────────────────────
 
+function syncButtons(current: Game): void {
+  const { phase } = current;
+  if (phase !== lastPhase) {
+    lastPhase = phase;
+    // 「つぎへ」を待たずに記録する（ここで閉じても次が開いている）
+    if (phase === 'clear') progress.markCleared(stageId);
+    if (phase === 'clear' || phase === 'gameOver') showResult(phase);
+  }
+
+  btnStartWave.classList.toggle('guide', current.guideType === 'start');
+  if (current.isWaveClear) {
+    btnStartWave.textContent = 'つぎへ';
+    btnStartWave.disabled = false;
+    btnStartWave.classList.add('next-wave');
+  } else {
+    btnStartWave.textContent = '▶';
+    btnStartWave.disabled = !current.canStartWave;
+    btnStartWave.classList.remove('next-wave');
+  }
+}
+
 function syncUI(): void {
-  if (btnStartWave) {
-    btnStartWave.classList.toggle('guide', game.guideType === 'start');
-    if (game.isWaveClear || clearedNext() !== null) {
-      btnStartWave.textContent = 'つぎへ';
-      btnStartWave.disabled = false;
-      btnStartWave.classList.add('next-wave');
-    } else {
-      btnStartWave.textContent = '▶';
-      btnStartWave.disabled = !game.canStartWave;
-      btnStartWave.classList.remove('next-wave');
-    }
-  }
-
-  if (btnPause) {
-    btnPause.textContent = game.isPaused ? '▶' : '⏸';
-    btnPause.classList.toggle('active', game.isPaused);
-  }
-
+  if (game) syncButtons(game);
   requestAnimationFrame(syncUI);
 }
 
+go(firstScreen(location.search));
 requestAnimationFrame(syncUI);

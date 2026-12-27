@@ -19,6 +19,19 @@ const setup = (stage: StageDef = getStage(6), { tutorial = false } = {}) => {
 };
 const emptyWave = { timeBonusTargetSec: 1, spawns: [] };
 
+describe('Game の描画', () => {
+  it('1 回描くと、save と restore の数がそろう', () => {
+    const { game, canvas, approach } = setup();
+    approach(75, 75); // 影絵（DOM が要る）が出ない所へ
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    let depth = 0;
+    context.save = () => void depth++;
+    context.restore = () => void depth--;
+    game.draw();
+    expect(depth).toBe(0);
+  });
+});
+
 describe('Game の操作', () => {
   it('遠い置き場所のタップは、置かずに近づいて影絵を出す', () => {
     const { game, approach } = setup();
@@ -113,7 +126,7 @@ describe('Game の操作', () => {
   it('一時停止中のタップは何もしない', () => {
     const { game, tap, approach } = setup();
     approach(125, 175);
-    game.togglePause();
+    game.setPaused(true);
     tap(125, 175);
     expect(game.snapshot()).toMatchObject({ crackedEggs: 3, hatching: 0 });
   });
@@ -299,7 +312,7 @@ describe('Game の操作', () => {
   });
   it('一時停止中は ▶ を押せない', () => {
     const { game } = setup();
-    game.togglePause();
+    game.setPaused(true);
     expect(game.canStartWave).toBe(false);
   });
   it('ステージ 1 を案内どおりに進められる', () => {
@@ -342,8 +355,8 @@ describe('Game の操作', () => {
     run(0.1);
     game.startNextWave();
     run(3);
-    game.togglePause();
-    game.togglePause();
+    game.setPaused(true);
+    game.setPaused(false);
     game.restart();
     run(0.1);
     expect(game.snapshot()).toMatchObject({
@@ -379,9 +392,9 @@ describe('Game の操作', () => {
     const { game } = setup();
     game.setPaused(true);
     game.setPaused(true);
-    expect(game.isPaused).toBe(true);
+    expect(game.canStartWave).toBe(false);
     game.setPaused(false);
-    expect(game.isPaused).toBe(false);
+    expect(game.canStartWave).toBe(true);
   });
   it('案内中は、頼んでいない場所に影絵を出さない', () => {
     const { game, run } = setup(getStage(1), { tutorial: true });

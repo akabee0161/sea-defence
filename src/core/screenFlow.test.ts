@@ -5,7 +5,6 @@ import {
   afterTitle,
   enterStage,
   firstScreen,
-  nextStageId,
 } from './screenFlow.ts';
 
 const none = EMPTY_PROGRESS;
@@ -53,12 +52,5 @@ describe('screenFlow', () => {
     expect(afterClear(6, { cleared: [], seen: ['ending'] })).toEqual({
       type: 'select',
     });
-  });
-  it('次のステージ。最後なら無い', () => {
-    expect([nextStageId(1), nextStageId(5), nextStageId(6)]).toEqual([
-      2,
-      6,
-      null,
-    ]);
   });
 });

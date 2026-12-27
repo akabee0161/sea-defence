@@ -37,8 +37,3 @@ export function enterStage(id: number, progress: Progress): Screen {
 export function afterClear(id: number, progress: Progress): Screen {
   return withStory(STORY_AFTER[id], { type: 'select' }, progress);
 }
-
-/** 次のステージ。最後なら null。 */
-export function nextStageId(id: number): number | null {
-  return hasStage(id + 1) ? id + 1 : null;
-}

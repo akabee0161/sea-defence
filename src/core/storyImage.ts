@@ -62,7 +62,8 @@ export function getStoryImage(art: StoryArt): HTMLCanvasElement {
       drawCrackedEggIcon(ctx, SIZE / 2, SIZE / 2, EGG_R);
       break;
     default:
-      ctx.drawImage(getAllyImage(art), 20, 20, 60, 60, 0, 0, SIZE, SIZE);
+      // カニのはさみが切れないように、中央の 80×80 を使う
+      ctx.drawImage(getAllyImage(art), 10, 10, 80, 80, 0, 0, SIZE, SIZE);
   }
   return canvas;
 }

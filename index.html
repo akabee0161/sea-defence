@@ -16,6 +16,22 @@
         <button id="btn-start-wave" class="hud-btn start-btn">▶</button>
       </div>
       <!-- ここから下は canvas にかぶせる画面。出すのは 1 枚だけ（ui/overlays.ts） -->
+      <section id="title" class="overlay" hidden>
+        <h1>シー ディフェンス</h1>
+        <p>カジキと うまれる たまご</p>
+        <div id="title-art"></div>
+        <button id="btn-start" class="primary">はじめる</button>
+      </section>
+      <section id="story" class="overlay" tabindex="0" hidden>
+        <button id="btn-skip">とばす</button>
+        <div id="story-art"></div>
+        <p id="story-text" aria-live="polite"></p>
+        <span class="story-next" aria-hidden="true">▼</span>
+      </section>
+      <section id="select" class="overlay" hidden>
+        <h2>ステージを えらぼう</h2>
+        <div id="select-map"></div>
+      </section>
       <!-- `?` で出す仲間の説明 -->
       <section id="help" class="overlay" hidden>
         <p class="help-lead">サメを タッチすると カジキが とつげき！</p>

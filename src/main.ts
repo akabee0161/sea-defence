@@ -1,11 +1,21 @@
 import './style.css';
 import { getAllyImage } from './core/allyImage.ts';
 import { Game, type GamePhase } from './core/Game.ts';
-import { firstScreen, nextStageId } from './core/screenFlow.ts';
+import { ProgressStore } from './core/progress.ts';
+import {
+  afterClear,
+  afterTitle,
+  enterStage,
+  firstScreen,
+  type Screen,
+} from './core/screenFlow.ts';
+import { getStoryImage } from './core/storyImage.ts';
 import { ALLY_HELP, allyKindsIn } from './defs/allyHelp.ts';
 import { getStage } from './defs/stageDefs.ts';
 import { GRID_OFFSET_Y, TILE_SIZE } from './level/MapGrid.ts';
 import { showOverlay } from './ui/overlays.ts';
+import { renderSelect } from './ui/selectView.ts';
+import { openStory } from './ui/storyView.ts';
 
 const COLS = 8;
 const ROWS = 13;
@@ -21,12 +31,14 @@ canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
 const gameCanvas = canvas;
-const createGame = (id: number): Game => new Game(gameCanvas, getStage(id));
 
-const first = firstScreen(location.search);
-let stageId = first.type === 'stage' ? first.id : 1;
-let game = createGame(stageId);
-game.start();
+const progress = new ProgressStore(() => window.localStorage);
+
+/** 遊んでいるステージ。題・話・選択の間は null */
+let game: Game | null = null;
+let stageId = 1;
+/** 終わりの画面を、状態が変わったときに 1 度だけ出すための控え */
+let lastPhase: GamePhase | null = null;
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────
 
@@ -45,20 +57,71 @@ const btnStartWave = button('btn-start-wave');
 const btnResultMain = button('btn-result-main');
 const btnResultSub = button('btn-result-sub');
 
+// ── 画面の移動（すべてここを通す） ───────────────────────────────────────────
+
+function stopGame(): void {
+  game?.stop();
+  game = null;
+}
+
+function startStage(id: number): void {
+  stopGame();
+  stageId = id;
+  lastPhase = null;
+  // クリア済みのステージでは案内を出さない
+  const tutorial = !progress.current.cleared.includes(id);
+  game = new Game(gameCanvas, getStage(id), { tutorial });
+  showOverlay(null);
+  game.holdStart();
+  game.start();
+}
+
+function go(screen: Screen): void {
+  switch (screen.type) {
+    case 'stage':
+      startStage(screen.id);
+      break;
+    case 'story':
+      stopGame();
+      openStory(screen.id, () => {
+        progress.markSeen(screen.id);
+        go(screen.next);
+      });
+      break;
+    case 'select':
+      stopGame();
+      renderSelect(progress.current, (id) =>
+        go(enterStage(id, progress.current)),
+      );
+      showOverlay('select');
+      break;
+    case 'title':
+      stopGame();
+      showOverlay('title');
+      break;
+  }
+}
+
+const retryStage = (): void => startStage(stageId);
+const leaveStage = (): void => go({ type: 'select' });
+
+document.getElementById('title-art')?.append(getStoryImage('swordfish'));
+onClick('btn-start', () => go(afterTitle(progress.current)));
+
 // ── 上のボタン ───────────────────────────────────────────────────────────────
 
 function openMenu(): void {
-  game.setPaused(true);
+  game?.setPaused(true);
   showOverlay('menu');
 }
 
 /** かぶせた画面を閉じて、遊びに戻る */
 function resume(): void {
   showOverlay(null);
-  game.setPaused(false);
+  game?.setPaused(false);
 }
 
-btnStartWave.addEventListener('click', () => game.startNextWave());
+btnStartWave.addEventListener('click', () => game?.startNextWave());
 onClick('btn-pause', openMenu);
 
 // ── ひとやすみと、確かめ ─────────────────────────────────────────────────────
@@ -72,14 +135,6 @@ function confirmThen(text: string, action: () => void): void {
   showOverlay('confirm');
 }
 
-function retryStage(): void {
-  showOverlay(null);
-  game.restart();
-}
-
-/** ステージ選択ができるまでは、今のステージの最初に戻る */
-const leaveStage = retryStage;
-
 onClick('btn-resume', resume);
 onClick('btn-retry', () => confirmThen('はじめから やりなおす？', retryStage));
 onClick('btn-quit', () => confirmThen('ステージを やめる？', leaveStage));
@@ -88,52 +143,34 @@ onClick('btn-confirm-yes', () => onConfirm());
 
 // ── 終わりの画面のボタン ─────────────────────────────────────────────────────
 
-function startStage(id: number): void {
-  game.stop();
-  stageId = id;
-  game = createGame(stageId);
-  showOverlay(null);
-  game.holdStart();
-  game.start();
-}
-
 interface ResultButton {
   label: string;
   action: () => void;
 }
-let resultActions: { main?: ResultButton; sub?: ResultButton } = {};
-
-function setResultButton(
-  element: HTMLButtonElement,
-  result: ResultButton | undefined,
-): void {
-  element.hidden = !result;
-  element.textContent = result?.label ?? '';
-}
+let resultActions: { main: ResultButton; sub: ResultButton } | null = null;
 
 function showResult(phase: 'clear' | 'gameOver'): void {
   const retry = { label: 'もういちど', action: retryStage };
-  const next = nextStageId(stageId);
   resultActions =
     phase === 'clear'
       ? {
-          main:
-            next === null
-              ? undefined
-              : { label: 'つぎへ', action: () => startStage(next) },
+          main: {
+            label: 'つぎへ',
+            action: () => go(afterClear(stageId, progress.current)),
+          },
           sub: retry,
         }
       : {
           main: retry,
           sub: { label: 'ステージを えらぶ', action: leaveStage },
         };
-  setResultButton(btnResultMain, resultActions.main);
-  setResultButton(btnResultSub, resultActions.sub);
+  btnResultMain.textContent = resultActions.main.label;
+  btnResultSub.textContent = resultActions.sub.label;
   showOverlay('result');
 }
 
-btnResultMain.addEventListener('click', () => resultActions.main?.action());
-btnResultSub.addEventListener('click', () => resultActions.sub?.action());
+btnResultMain.addEventListener('click', () => resultActions?.main.action());
+btnResultSub.addEventListener('click', () => resultActions?.sub.action());
 
 // ── なかまの せつめい ─────────────────────────────────────────────────────────
 
@@ -159,7 +196,7 @@ function helpItem(kind: ReturnType<typeof allyKindsIn>[number]): HTMLLIElement {
 }
 
 onClick('btn-help', () => {
-  game.setPaused(true);
+  game?.setPaused(true);
   const spots = getStage(stageId).map.placementSpots;
   helpList?.replaceChildren(...allyKindsIn(spots).map(helpItem));
   showOverlay('help');
@@ -168,28 +205,31 @@ onClick('btn-help-close', resume);
 
 // ── UI sync loop (rAF — keeps button states fresh) ────────────────────────────
 
-/** 終わりの画面を、状態が変わったときに 1 度だけ出すための控え */
-let lastPhase: GamePhase | null = null;
-
-function syncUI(): void {
-  const { phase } = game;
+function syncButtons(current: Game): void {
+  const { phase } = current;
   if (phase !== lastPhase) {
     lastPhase = phase;
+    // 「つぎへ」を待たずに記録する（ここで閉じても次が開いている）
+    if (phase === 'clear') progress.markCleared(stageId);
     if (phase === 'clear' || phase === 'gameOver') showResult(phase);
   }
 
-  btnStartWave.classList.toggle('guide', game.guideType === 'start');
-  if (game.isWaveClear) {
+  btnStartWave.classList.toggle('guide', current.guideType === 'start');
+  if (current.isWaveClear) {
     btnStartWave.textContent = 'つぎへ';
     btnStartWave.disabled = false;
     btnStartWave.classList.add('next-wave');
   } else {
     btnStartWave.textContent = '▶';
-    btnStartWave.disabled = !game.canStartWave;
+    btnStartWave.disabled = !current.canStartWave;
     btnStartWave.classList.remove('next-wave');
   }
+}
 
+function syncUI(): void {
+  if (game) syncButtons(game);
   requestAnimationFrame(syncUI);
 }
 
+go(firstScreen(location.search));
 requestAnimationFrame(syncUI);

@@ -1,0 +1,23 @@
+# type: toy
+# size: 16x16
+# light: top
+# bg: transparent
+# map: o=toy_contour k=toy_ink w=toy_white a=toy_shell_hi b=toy_shell_base
+# map: c=toy_shell_lo e=toy_shell_dark_base g=toy_crab_hi h=toy_crab_base i=toy_crab_lo
+# map: l=toy_cheek_base
+................
+....oo..........
+...oaao.........
+..oaabboo.......
+..oabbbbbooooo..
+.oabeeebbwwwwgo.
+.oabbbbebwkwkgo.
+.obeeebbbhkhkho.
+.obbbbbeehhhhho.
+.ocbbbbhhhhhkho.
+.occbbchhhlhho..
+..occchiiiiiio..
+...oooiooiooio..
+......o..o..o...
+................
+................

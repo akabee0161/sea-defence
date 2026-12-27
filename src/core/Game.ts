@@ -37,6 +37,8 @@ const COOLDOWN_FLASH_DURATION = 0.3;
 const NEAR_SPOT_DIST = 75;
 // 置き場所へ近づくとき、影絵に重ならないように手前で止まる距離
 const APPROACH_STOP_DIST = 45;
+// 影絵をタップしたとみなす、中心からの距離（カニの爪先が隣のマスにはみ出すため）
+const SILHOUETTE_TAP_RADIUS = 34;
 // カジキを動かせる範囲（画面の端と上の表示に隠れないように）
 const PLAYER_MIN_X = 20;
 const PLAYER_MAX_X = 380;
@@ -647,12 +649,12 @@ export class Game {
       return false;
     }
 
-    const spot = this.mapGrid.getSpot(col, row);
+    const nearSpot = this.findNearSpot();
     const action = decideTap(point, {
       enemies: this.enemies,
       canDash: !this.isPlayerAttacking && this.attackCooldown <= 0,
-      freeSpot: spot && !this.occupiedSpots.has(`${col},${row}`) ? spot : null,
-      nearSpot: this.findNearSpot(),
+      freeSpot: this.findTappedSpot(point, nearSpot),
+      nearSpot,
       crackedEggs: this.crackedEggs,
     });
 
@@ -665,7 +667,7 @@ export class Game {
         return false;
       case 'place':
         this.crackedEggs -= 1;
-        this.occupiedSpots.add(`${col},${row}`);
+        this.occupiedSpots.add(`${action.spot.col},${action.spot.row}`);
         this.hatchery.add(action.spot);
         return false;
       case 'approach':
@@ -687,6 +689,20 @@ export class Game {
     if (this.eggPlacingPhase || this.isPlayerAttacking) return;
     this.focusSpot = null;
     this.movePlayer(point);
+  }
+
+  /** タップした空いている置き場所。マスを先に見て、無ければ影絵のはみ出しを見る */
+  private findTappedSpot(
+    point: Vector2D,
+    nearSpot: PlacementSpot | null,
+  ): PlacementSpot | null {
+    const { col, row } = this.mapGrid.pixelToGrid(point);
+    const spot = this.mapGrid.getSpot(col, row);
+    // 置いたばかりのマスの連打で、隣の影絵に置かない
+    if (spot) return this.occupiedSpots.has(`${col},${row}`) ? null : spot;
+    if (!nearSpot) return null;
+    const center = this.mapGrid.spotCenter(nearSpot.col, nearSpot.row);
+    return point.distanceTo(center) <= SILHOUETTE_TAP_RADIUS ? nearSpot : null;
   }
 
   /** カジキのそばの、空いている置き場所。影絵を出し、タップで置けるのはここだけ */
@@ -711,7 +727,11 @@ export class Game {
     this.focusSpot = spot;
     const center = this.mapGrid.spotCenter(spot.col, spot.row);
     const away = this.player.pos.subtract(center);
-    if (away.magnitude() <= APPROACH_STOP_DIST) return;
+    if (away.magnitude() <= APPROACH_STOP_DIST) {
+      // もう十分近い。前の行き先へ流れないように、その場で止まる
+      this.player.setTarget(this.player.pos.x, this.player.pos.y);
+      return;
+    }
     this.movePlayer(center.add(away.normalize().scale(APPROACH_STOP_DIST)));
   }
 

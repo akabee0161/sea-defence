@@ -60,6 +60,32 @@ describe('Game の操作', () => {
     run(1.1);
     expect(game.snapshot()).toMatchObject({ hatching: 0, towers: 1 });
   });
+  it('隣のマスにはみ出た影絵をタップしても置ける', () => {
+    const { game, tap, approach } = setup();
+    approach(125, 275); // カニ (2,4)
+    tap(154, 265); // 右の爪先は隣のマス
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 1 });
+    approach(125, 275);
+    // 置いた場所は、もう置き場所ではない
+    expect(game.snapshot().nearSpot).not.toEqual({ col: 2, row: 4 });
+  });
+  it('隣り合う置き場所の境目を連打しても、隣には置かない', () => {
+    const { game, tap, approach } = setup();
+    approach(75, 575); // ウツボ (1,10)。すぐ下がタコ (1,11)
+    tap(75, 598);
+    tap(75, 598);
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 1 });
+  });
+  it('移動の途中でそばの置き場所をタップすると、前の行き先へ流れない', () => {
+    const { game, run, tap } = setup();
+    tap(20, 570);
+    run(4 / 60);
+    const before = game.snapshot().player;
+    tap(75, 625);
+    run(1);
+    expect(game.snapshot().player).toEqual(before);
+    expect(game.snapshot().nearSpot).toEqual({ col: 1, row: 11 });
+  });
   it('連打しても卵は 1 個だけ減る', () => {
     const { game, tap, approach } = setup();
     approach(125, 175);

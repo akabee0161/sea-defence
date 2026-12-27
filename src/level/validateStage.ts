@@ -1,5 +1,6 @@
 import { GRID, type SpotKind } from '../defs/mapDefs.ts';
 import type { StageDef } from '../defs/stageDefs.ts';
+import { findPath } from '../utils/Pathfinding.ts';
 import { MapGrid } from './MapGrid.ts';
 
 const ON_PATH: ReadonlySet<SpotKind> = new Set([
@@ -9,7 +10,12 @@ const ON_PATH: ReadonlySet<SpotKind> = new Set([
 ]);
 
 const isInGrid = (col: number, row: number): boolean =>
-  col >= 0 && col < GRID.cols && row >= 0 && row < GRID.rows;
+  Number.isInteger(col) &&
+  Number.isInteger(row) &&
+  col >= 0 &&
+  col < GRID.cols &&
+  row >= 0 &&
+  row < GRID.rows;
 
 /** ステージのデータの問題を一覧で返す。空なら正しい。 */
 export function validateStage(stage: StageDef): string[] {
@@ -46,6 +52,21 @@ export function validateStage(stage: StageDef): string[] {
   });
 
   const grid = new MapGrid(stage.map);
+  // 卵が無くなった場所のサメは別の場所へ向かうので、どの出口からも全部へ行けること
+  paths.forEach(([start], i) => {
+    if (!start) return;
+    for (const goalCol of goalCols) {
+      const route = findPath(
+        { col: start[0], row: start[1] },
+        { col: goalCol, row: goalRow },
+        (col, row) => grid.isPathTile(col, row),
+      );
+      if (!route) {
+        problems.push(`出口 ${i} から卵の場所 ${goalCol} 列へ行けません`);
+      }
+    }
+  });
+
   const seen = new Set<string>();
   for (const { col, row, kind } of placementSpots) {
     const key = `${col},${row}`;
@@ -57,6 +78,7 @@ export function validateStage(stage: StageDef): string[] {
     }
   }
 
+  if (stage.waves.length === 0) problems.push('ウェーブがありません');
   stage.waves.forEach((wave, i) => {
     for (const { spawnIdx } of wave.spawns) {
       if (!paths[spawnIdx]) {

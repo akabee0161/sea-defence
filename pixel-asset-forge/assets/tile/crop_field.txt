@@ -1,0 +1,23 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# Ploughed rows with a crop coming up, for the land around a village. Seamless
+# both ways - the furrows are on a 4px period and the plants of one band sit
+# between the plants of the next.
+# map: d=ground_dirt_base k=ground_dirt_shadow a=crop_sprout
+kkkkkkkkkkkkkkkk
+dadddadddadddadd
+dadddadddadddadd
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+ddadddadddadddad
+ddadddadddadddad
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+dadddadddadddadd
+dadddadddadddadd
+dddddddddddddddd
+kkkkkkkkkkkkkkkk
+ddadddadddadddad
+ddadddadddadddad
+dddddddddddddddd

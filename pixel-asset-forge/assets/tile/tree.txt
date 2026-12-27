@@ -1,0 +1,27 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A broadleaf tree. The crown uses leaf_* rather than grass_*, because a crown
+# painted in the ground's own greens sinks into the field - leaf_hi against
+# grass_base measured dE 5.9, which is a hard failure in check_colors.
+# The outline around the crown is the tile type's rule for objects, and it also
+# means leaf and grass never actually touch.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow o=contour
+# map: e=tree_leaf_hi f=tree_leaf_base j=tree_leaf_shadow
+# map: w=tree_trunk_base b=tree_trunk_shadow
+ggaagggggggggggg
+ggggggoooogggggg
+ggggooeeeeoogggg
+gggoeeeeffffoggg
+ggoeeeeefffffogg
+ggoeeeefffffjogg
+ggoeeefffffjjogg
+ggoeefffffjjjogg
+gggofffffjjjoggg
+ggggoffffjjogggg
+gggggoffjjoggggg
+ggggggojjogggggg
+ggggggowbogggggg
+ggggggowbogggggg
+gggggowwbboggggg
+gggggssssssggggg

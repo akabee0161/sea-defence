@@ -1,0 +1,262 @@
+{
+  "outline": {
+    "hex": "#1a1228",
+    "note": "輪郭の紫がかった黒"
+  },
+  "hair_hi": {
+    "hex": "#7a8fd0",
+    "note": "青紫の髪色の明"
+  },
+  "hair_base": {
+    "hex": "#48558f",
+    "note": "青紫の髪色の中"
+  },
+  "hair_shadow": {
+    "hex": "#333c66",
+    "note": "青紫の髪色の暗"
+  },
+  "hair_dark": {
+    "hex": "#232842",
+    "note": "青紫の髪色の最暗"
+  },
+  "skin_hi": {
+    "hex": "#ffe0c0",
+    "note": "明るい肌色の明"
+  },
+  "skin_base": {
+    "hex": "#f0c49a",
+    "note": "明るい肌色の中"
+  },
+  "skin_shadow": {
+    "hex": "#c98f6a",
+    "note": "明るい肌色の暗"
+  },
+  "skin_deep": {
+    "hex": "#96604a",
+    "note": "明るい肌色の濃"
+  },
+  "eye_white": {
+    "hex": "#f8f0e8",
+    "note": "白目の白"
+  },
+  "iris": {
+    "hex": "#5a7ac0",
+    "note": "瞳の青"
+  },
+  "mouth": {
+    "hex": "#a85f52",
+    "note": "口の赤茶"
+  },
+  "cloth_hi": {
+    "hex": "#7a8fd0",
+    "note": "青い布の明"
+  },
+  "cloth_base": {
+    "hex": "#4a5588",
+    "note": "青い布の中"
+  },
+  "cloth_shadow": {
+    "hex": "#2e3557",
+    "note": "青い布の暗"
+  },
+  "wood_hi": {
+    "hex": "#c08b52",
+    "note": "木の茶の明"
+  },
+  "wood_base": {
+    "hex": "#8a5a30",
+    "note": "木の茶の中"
+  },
+  "wood_shadow": {
+    "hex": "#6a4324",
+    "note": "木の茶の暗"
+  },
+  "wood_dark": {
+    "hex": "#4a2e18",
+    "note": "木の茶の最暗"
+  },
+  "gold_hi": {
+    "hex": "#f0d878",
+    "note": "金色の明"
+  },
+  "gold_base": {
+    "hex": "#c09030",
+    "note": "金色の中"
+  },
+  "gold_shadow": {
+    "hex": "#806018",
+    "note": "金色の暗"
+  },
+  "grass_hi": {
+    "hex": "#7ab04a",
+    "note": "草の緑の明"
+  },
+  "grass_base": {
+    "hex": "#4f8c36",
+    "note": "草の緑の中"
+  },
+  "grass_shadow": {
+    "hex": "#356b28",
+    "note": "草の緑の暗"
+  },
+  "leaf_hi": {
+    "hex": "#2e8055",
+    "note": "深い緑の明"
+  },
+  "leaf_base": {
+    "hex": "#1f5c40",
+    "note": "深い緑の中"
+  },
+  "leaf_shadow": {
+    "hex": "#133d2b",
+    "note": "深い緑の暗"
+  },
+  "dirt_hi": {
+    "hex": "#b59a70",
+    "note": "土の茶の明"
+  },
+  "dirt_base": {
+    "hex": "#8d7450",
+    "note": "土の茶の中"
+  },
+  "dirt_shadow": {
+    "hex": "#63502f",
+    "note": "土の茶の暗"
+  },
+  "stone_hi": {
+    "hex": "#dfe3ea",
+    "note": "冷たい灰の明"
+  },
+  "stone_base": {
+    "hex": "#9fa8b4",
+    "note": "冷たい灰の中"
+  },
+  "stone_shadow": {
+    "hex": "#6b7380",
+    "note": "冷たい灰の暗"
+  },
+  "stone_dark": {
+    "hex": "#424854",
+    "note": "冷たい灰の最暗"
+  },
+  "steel_hi": {
+    "hex": "#dfe3ea",
+    "note": "鋼・白銀の色（明。stone_hi と同じ色。刃・兜・盾・矢尻・弦・襟用。tile の石は stone_*。2026-12-09 に名前を付け替えた）"
+  },
+  "steel_base": {
+    "hex": "#9fa8b4",
+    "note": "鋼・白銀の色（中。stone_base と同じ色。刃・兜・盾・矢尻・弦・襟用。tile の石は stone_*。2026-12-09 に名前を付け替えた）"
+  },
+  "floor_hi": {
+    "hex": "#c2b49a",
+    "note": "暖かい灰の明"
+  },
+  "floor_base": {
+    "hex": "#94897a",
+    "note": "暖かい灰の中"
+  },
+  "floor_shadow": {
+    "hex": "#625a4e",
+    "note": "暖かい灰の暗"
+  },
+  "floor_dark": {
+    "hex": "#413b34",
+    "note": "暖かい灰の最暗"
+  },
+  "roof_hi": {
+    "hex": "#c85a4a",
+    "note": "瓦の赤の明"
+  },
+  "roof_base": {
+    "hex": "#9c3a32",
+    "note": "瓦の赤の中"
+  },
+  "roof_shadow": {
+    "hex": "#6b241f",
+    "note": "瓦の赤の暗"
+  },
+  "carpet_hi": {
+    "hex": "#b8424e",
+    "note": "深紅の明"
+  },
+  "carpet_base": {
+    "hex": "#8b2637",
+    "note": "深紅の中"
+  },
+  "carpet_shadow": {
+    "hex": "#4e1220",
+    "note": "深紅の暗"
+  },
+  "water_hi": {
+    "hex": "#8fd4ea",
+    "note": "水の青の明"
+  },
+  "water_base": {
+    "hex": "#3f93c8",
+    "note": "水の青の中"
+  },
+  "water_shadow": {
+    "hex": "#2a6a9c",
+    "note": "水の青の暗"
+  },
+  "flame_hi": {
+    "hex": "#ffe9a8",
+    "note": "炎の橙の明"
+  },
+  "flame_base": {
+    "hex": "#f5a83c",
+    "note": "炎の橙の中"
+  },
+  "flame_deep": {
+    "hex": "#cf5028",
+    "note": "炎の橙の濃"
+  },
+  "steel_shadow": {
+    "hex": "#6b7380",
+    "note": "鋼・白銀の色（暗。stone_shadow と同じ色。刃・兜・盾・矢尻・弦・襟用。tile の石は stone_*。2026-12-06 に名前を付け替えた）"
+  },
+  "bluegrey_coat_base": {
+    "hex": "#587080",
+    "note": "ロランのコートの青灰の中（顔グラの襟の色）"
+  },
+  "bluegrey_coat_hi": {
+    "hex": "#6c8ca0",
+    "note": "ロランのコートの青灰の明（顔グラの襟 #587080 前後に合わせた。2026-12-06）"
+  },
+  "bluegrey_coat_shadow": {
+    "hex": "#3f5262",
+    "note": "ロランのコートの青灰の暗（髪の暗と dE 9.2 で WARN）"
+  },
+  "smoke_hair_base": {
+    "hex": "#646072",
+    "note": "ロランの髪の紫寄りの灰の中"
+  },
+  "smoke_hair_dark": {
+    "hex": "#2c2a3a",
+    "note": "ロランの髪の紫寄りの灰の最暗"
+  },
+  "smoke_hair_hi": {
+    "hex": "#7c7890",
+    "note": "ロランの髪の紫寄りの灰の明（顔グラの髪 #606070 前後に合わせた。2026-12-06。probe_colors で輪郭・肌・刃と測り HARD 0、刃の暗と WARN）"
+  },
+  "smoke_hair_shadow": {
+    "hex": "#48465a",
+    "note": "ロランの髪の紫寄りの灰の暗"
+  },
+  "pale_base": {
+    "hex": "#f6d6c6",
+    "note": "白い肌色の中"
+  },
+  "pale_deep": {
+    "hex": "#a87565",
+    "note": "白い肌色の濃（ロランの首の行）"
+  },
+  "pale_hi": {
+    "hex": "#fff0e8",
+    "note": "白い肌色の明"
+  },
+  "pale_shadow": {
+    "hex": "#d8a592",
+    "note": "白い肌色の暗"
+  }
+}

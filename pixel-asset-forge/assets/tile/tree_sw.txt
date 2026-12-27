@@ -1,0 +1,26 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A grove - five small broadleaf trees scattered over one map cell, placed at random
+# (seed 58) and chosen by eye. One big tree filling the cell looked out of place, like the
+# single big rock did. More trees per cell made the grass between two groves look unnatural.
+# Crowns in leaf_* not grass_*, as in the single tile tree, so they do not sink into the field.
+# map: g=ground_grass_base a=ground_grass_hi s=ground_grass_shadow o=contour
+# map: e=tree_leaf_hi f=tree_leaf_base j=tree_leaf_shadow
+# map: w=tree_trunk_base b=tree_trunk_shadow
+gggooooooggggggg
+ggggowbogggggggg
+ggggowbogggggggg
+ggggowbogggggggg
+ggggoooooooggggo
+ggggggoeeefogggo
+gggggoeeefffoggo
+aggggoeefffjoggo
+gggggoefffjjoggo
+ggggggoffjjogggg
+ggggggoooooogggg
+gggggggowboggggg
+gggggggowboggggg
+gggggggowboggggg
+gggggggoooosgggg
+gggggggggssssggg

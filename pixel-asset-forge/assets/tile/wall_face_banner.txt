@@ -1,0 +1,24 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# wall_face with a crimson banner on a gold rod, sharing the carpet's colours
+# so a throne room reads as one room. Columns 0-3 and 12-15 are wall_face's.
+# map: n=building_stone_base m=building_stone_shadow d=building_stone_dark
+# map: c=fabric_red_base r=fabric_red_hi p=fabric_red_shadow
+# map: y=fabric_trim_base l=fabric_trim_hi z=fabric_trim_shadow
+dddddddddddddddd
+dnnnlyyyyyyznnnn
+dmmmrccccccpmmmm
+dmmmrccccccpmmmm
+dmmmrccccccpmmmm
+dmmmrccllccpmmmm
+dmmmrclyylcpmmmm
+dmmmrclyylcpmmmm
+ddddrccllccpdddd
+nnnnrccccccpdnnn
+mmmmrccccccpdmmm
+mmmmrccccccpdmmm
+mmmmrccccccpdmmm
+mmmmppppppppdmmm
+mmmmdmmmmmmmdmmm
+mmmmdmmmmmmmdmmm

@@ -1,0 +1,24 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# The seat at the head of the hall - gilt frame, crimson cushion, on the same
+# floor as floor_stone so the flagstone joints carry on through the tile.
+# map: f=ground_floor_base h=ground_floor_hi s=ground_floor_shadow k=ground_floor_dark o=contour
+# map: c=fabric_red_base r=fabric_red_hi p=fabric_red_shadow
+# map: y=furniture_metal_base l=furniture_metal_hi z=furniture_metal_shadow
+ssssssssssssssss
+shhhoooooooohhhh
+shffolyyyyzoffff
+shffolrrrczoffff
+shffolrccczoffff
+shffolrccczoffff
+shffolrccpzoffff
+shffolccppzoffff
+ssssolcpppzossss
+hhhholyyyyzohhhh
+fffolrrrccczohff
+fffoycccpppzohff
+fffoyyyyyyzzohff
+ffffoyzooyzoshff
+ffffozzoozzoshff
+ffffkkkkkkkkshff

@@ -1,0 +1,25 @@
+# type: tile
+# size: 16x16
+# light: upper-left
+# A conifer, for hills and the edge of a wood. Three tiers that step out as
+# they go down, so it reads as a different species from tree rather than as a
+# smaller version of it.
+# map: g=ground_grass_base s=ground_grass_shadow o=contour
+# map: e=tree_leaf_hi f=tree_leaf_base j=tree_leaf_shadow
+# map: w=tree_trunk_base b=tree_trunk_shadow
+ggssgggooggggggg
+ggggggoeeogggggg
+gggggoeeffoggggg
+ggggoeeefffogggg
+gggggoeeffoggggg
+ggggoeeefffogggg
+gggoeeeeffffoggg
+ggggoeeefffogggg
+gggoeeeeffffoggg
+ggoeeeeefffffogg
+ggofffffjjjjjogg
+gggoffffjjjjoggg
+ggggggowbogggggg
+ggggggowboggssgg
+gggggowwbboggggg
+gggggssssssggggg

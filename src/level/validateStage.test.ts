@@ -99,6 +99,38 @@ describe('validateStage', () => {
       ),
     ).toEqual(['(8,2) が画面の外です']);
   });
+  it('整数でない座標を知らせる', () => {
+    expect(
+      validateStage(
+        withMap({ placementSpots: [{ col: 2, row: 2.5, kind: 'octopus' }] }),
+      ),
+    ).toEqual(['(2,2.5) が画面の外です']);
+  });
+  it('ウェーブが無いと知らせる', () => {
+    expect(validateStage({ ...base, waves: [] })).toEqual([
+      'ウェーブがありません',
+    ]);
+  });
+  it('サメが行けない卵の場所を知らせる', () => {
+    const paths: MapDef['paths'] = [
+      [
+        [0, 0],
+        [0, 12],
+      ],
+      [
+        [7, 0],
+        [7, 12],
+      ],
+    ];
+    expect(
+      validateStage(withMap({ paths, goalCols: [0, 7], placementSpots: [] })),
+    ).toEqual(
+      expect.arrayContaining([
+        '出口 0 から卵の場所 7 列へ行けません',
+        '出口 1 から卵の場所 0 列へ行けません',
+      ]),
+    );
+  });
   it('無い最初の卵の場所を知らせる', () => {
     expect(validateStage(withMap({ initialGoalIdx: 9 }))).toContain(
       '最初の卵の場所 9 がありません',

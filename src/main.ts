@@ -1,4 +1,5 @@
 import './style.css';
+import { loadSprites } from './art/sprites.ts';
 import { getAllyImage } from './core/allyImage.ts';
 import { Game, type GamePhase } from './core/Game.ts';
 import { ProgressStore } from './core/progress.ts';
@@ -242,5 +243,13 @@ function syncUI(): void {
   requestAnimationFrame(syncUI);
 }
 
-go(firstScreen(location.search));
-requestAnimationFrame(syncUI);
+/** 絵を待つ上限。過ぎたら、読めた絵だけで始める */
+const SPRITE_WAIT_MS = 5000;
+
+const waited = new Promise<void>((resolve) =>
+  setTimeout(resolve, SPRITE_WAIT_MS),
+);
+Promise.race([loadSprites(), waited]).then(() => {
+  go(firstScreen(location.search));
+  requestAnimationFrame(syncUI);
+});

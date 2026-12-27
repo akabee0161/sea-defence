@@ -1,6 +1,7 @@
 import type { Renderer } from '../core/Renderer.ts';
 import { GRID, type MapDef, type PlacementSpot } from '../defs/mapDefs.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
+import { pathCells } from './pathCells.ts';
 
 // ── 型・定数の再エクスポート（他ファイルの既存 import を維持するため）──────────
 export type { PlacementSpot, SpotKind } from '../defs/mapDefs.ts';
@@ -32,25 +33,6 @@ function tileCenter(col: number, row: number): Vector2D {
   );
 }
 
-function markPath(
-  grid: TileType[][],
-  waypoints: readonly (readonly [number, number])[],
-): void {
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const [c0, r0] = waypoints[i];
-    const [c1, r1] = waypoints[i + 1];
-    if (r0 === r1) {
-      const minC = Math.min(c0, c1),
-        maxC = Math.max(c0, c1);
-      for (let c = minC; c <= maxC; c++) grid[r0][c] = TileType.PATH;
-    } else {
-      const minR = Math.min(r0, r1),
-        maxR = Math.max(r0, r1);
-      for (let r = minR; r <= maxR; r++) grid[r][c0] = TileType.PATH;
-    }
-  }
-}
-
 export class MapGrid {
   private tiles: TileType[][];
 
@@ -76,13 +58,9 @@ export class MapGrid {
   }
 
   private buildInitialTiles(): TileType[][] {
-    const grid = Array.from({ length: ROWS }, () =>
-      new Array<TileType>(COLS).fill(TileType.BUILDABLE),
+    return pathCells(this.map).map((row) =>
+      row.map((isPath) => (isPath ? TileType.PATH : TileType.BUILDABLE)),
     );
-    for (const rawPath of this.map.paths) {
-      markPath(grid, rawPath);
-    }
-    return grid;
   }
 
   reset(): void {

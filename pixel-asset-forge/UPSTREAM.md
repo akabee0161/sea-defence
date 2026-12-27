@@ -12,7 +12,10 @@ forge 本体も並行して開発が続く。forge の改善をこちらへ取�
 
 ここでエンジン・規約・道具を直したら、何を・なぜ直したかを1行足す。
 
-（まだ無い）
+- `toy` 型（`types/toy/`・`palette/uses/toy.json`・`tools/palette.py` の `TYPES`）を足した。1 マス 25 画素のゲームの登場する物を描くため（2026-12-27）
+- `seabed` 型（`types/seabed/`・`palette/uses/seabed.json`・`tools/palette.py` の `TYPES`）を足した。海底と道のタイルが 25×25 で、`tile` 型の 16×16 と合わないため（2026-12-27）
+- パレットに色見本 `sd_*`・種類 `toy`・`seabed` を足し、`tools/check_colors.py` の輪郭の色見本に `sd_outline` を足した。画風の見本の色で描くため（2026-12-27）
+- `tools/toy_check.py` と輪郭の例外の一覧 `checks/toy_open.json` を足した。`toy` 型の大きさ・輪郭・余白を機械で落とすため（2026-12-27）
 
 ## ゲームの開発が終わったら
 

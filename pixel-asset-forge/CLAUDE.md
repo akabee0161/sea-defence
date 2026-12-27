@@ -71,6 +71,7 @@
 .venv/bin/python tools/unit_picker.py PICKER.json --out build/picker/roran.html  # unit の部品の案を組み合わせて選ぶページ（CP1 で必須。設定の形は tools/unit_picker.py の docstring）
 .venv/bin/python tools/sets.py                # 16px の部品を組んで物を出す（build/sets/）
 .venv/bin/python tools/contact_sheet.py       # build/contact_sheet.png
+.venv/bin/python tools/toy_check.py           # toy の大きさ（偶数）・輪郭・余白（types/toy/SPEC.md）
 .venv/bin/python tools/export.py MAP DEST     # 対応表どおりにゲームへ書き出す（README 2.10）
 .venv/bin/python tools/face_down.py IMG N OUT_PREFIX  # 拡大されたドット絵の顔を N 升に戻す
 .venv/bin/python tools/present.py OUT.png A.txt B.txt --ref face.png  # 案を並べて見せる画像
@@ -179,7 +180,7 @@ README は「リポジトリの使い方」を書く場所なので、課題を�
 
 `docs/HANDOFF.md` の「3. 未確定のこと」を参照。
 
-**確定済み:** 解像度は `face` = 32x32、`item` = 16x16、`tile` = 16x16、`unit` = 32x32。
+**確定済み:** 解像度は `face` = 32x32、`item` = 16x16、`tile` = 16x16、`unit` = 32x32、`seabed` = 25x25。`toy` は物ごと（`types/toy/SPEC.md`）。
 `tile` はシームレス（全周に輪郭を回さない）。
 `unit` は足元 y=30・左右中央・背丈24〜26px で、シート定義は `sheets/` に置く
 （`assets/` の下に置くと `validate.py` / `render.py` がグリッドとして読んで落ちる）。

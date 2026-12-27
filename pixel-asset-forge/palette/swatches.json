@@ -258,5 +258,313 @@
   "pale_shadow": {
     "hex": "#d8a592",
     "note": "白い肌色の暗"
+  },
+  "sd_outline": {
+    "hex": "#1b2340",
+    "note": "sea-defence の輪郭・瞳の紺"
+  },
+  "sd_octo_hi": {
+    "hex": "#f69686",
+    "note": "sea-defence のタコの赤（明）"
+  },
+  "sd_octo_base": {
+    "hex": "#f0504a",
+    "note": "sea-defence のタコの赤（中）"
+  },
+  "sd_octo_lo": {
+    "hex": "#b5404f",
+    "note": "sea-defence のタコの赤（暗）"
+  },
+  "sd_coral_hi": {
+    "hex": "#ffb1c0",
+    "note": "sea-defence のサンゴの桃色（明）"
+  },
+  "sd_coral_base": {
+    "hex": "#ff7fae",
+    "note": "sea-defence のサンゴの桃色（中）"
+  },
+  "sd_coral_lo": {
+    "hex": "#bf6195",
+    "note": "sea-defence のサンゴの桃色（暗）"
+  },
+  "sd_crab_hi": {
+    "hex": "#ffb774",
+    "note": "sea-defence のカニ・ヤドカリの橙（明）"
+  },
+  "sd_crab_base": {
+    "hex": "#ff8a2b",
+    "note": "sea-defence のカニ・ヤドカリの橙（中）"
+  },
+  "sd_crab_lo": {
+    "hex": "#bf693a",
+    "note": "sea-defence のカニ・ヤドカリの橙（暗）"
+  },
+  "sd_shell_hi": {
+    "hex": "#cda5dd",
+    "note": "sea-defence のヤドカリの貝の紫（明）"
+  },
+  "sd_shell_base": {
+    "hex": "#a86be0",
+    "note": "sea-defence のヤドカリの貝の紫（中）"
+  },
+  "sd_shell_lo": {
+    "hex": "#8353b8",
+    "note": "sea-defence のヤドカリの貝の紫（暗）"
+  },
+  "sd_shell_dark_hi": {
+    "hex": "#ab8cbc",
+    "note": "sea-defence の貝の筋・墨の濃い紫（明）"
+  },
+  "sd_shell_dark_base": {
+    "hex": "#6f3fa8",
+    "note": "sea-defence の貝の筋・墨の濃い紫（中）"
+  },
+  "sd_shell_dark_lo": {
+    "hex": "#5b3591",
+    "note": "sea-defence の貝の筋・墨の濃い紫（暗）"
+  },
+  "sd_eel_hi": {
+    "hex": "#c6dd7e",
+    "note": "sea-defence のウツボの黄緑（明）"
+  },
+  "sd_eel_base": {
+    "hex": "#9ccb3c",
+    "note": "sea-defence のウツボの黄緑（中）"
+  },
+  "sd_eel_lo": {
+    "hex": "#7a9746",
+    "note": "sea-defence のウツボの黄緑（暗）"
+  },
+  "sd_spot_hi": {
+    "hex": "#a0b76e",
+    "note": "sea-defence のウツボの斑点の濃い緑（明）"
+  },
+  "sd_spot_base": {
+    "hex": "#5c8a22",
+    "note": "sea-defence のウツボの斑点の濃い緑（中）"
+  },
+  "sd_spot_lo": {
+    "hex": "#4d6933",
+    "note": "sea-defence のウツボの斑点の濃い緑（暗）"
+  },
+  "sd_hero_hi": {
+    "hex": "#86b0dd",
+    "note": "sea-defence のカジキの青（明）"
+  },
+  "sd_hero_base": {
+    "hex": "#2f7de0",
+    "note": "sea-defence のカジキの青（中）"
+  },
+  "sd_hero_lo": {
+    "hex": "#2e60b8",
+    "note": "sea-defence のカジキの青（暗）"
+  },
+  "sd_hero_line_hi": {
+    "hex": "#7b95b5",
+    "note": "sea-defence のカジキの筋の濃い青（明）"
+  },
+  "sd_hero_line_base": {
+    "hex": "#1c4f9c",
+    "note": "sea-defence のカジキの筋の濃い青（中）"
+  },
+  "sd_hero_line_lo": {
+    "hex": "#214089",
+    "note": "sea-defence のカジキの筋の濃い青（暗）"
+  },
+  "sd_sword_hi": {
+    "hex": "#eceee9",
+    "note": "sea-defence のカジキの剣・泡の白っぽい青（明）"
+  },
+  "sd_sword_base": {
+    "hex": "#dfe9f5",
+    "note": "sea-defence のカジキの剣・泡の白っぽい青（中）"
+  },
+  "sd_sword_lo": {
+    "hex": "#a9acc7",
+    "note": "sea-defence のカジキの剣・泡の白っぽい青（暗）"
+  },
+  "sd_belly_hi": {
+    "hex": "#f5f5ec",
+    "note": "sea-defence の腹の白（明）"
+  },
+  "sd_belly_base": {
+    "hex": "#eef4fb",
+    "note": "sea-defence の腹の白（中）"
+  },
+  "sd_belly_lo": {
+    "hex": "#b4b3cb",
+    "note": "sea-defence の腹の白（暗）"
+  },
+  "sd_shark_s_hi": {
+    "hex": "#abbac0",
+    "note": "sea-defence の小さいサメの青灰（明）"
+  },
+  "sd_shark_s_base": {
+    "hex": "#6f8fae",
+    "note": "sea-defence の小さいサメの青灰（中）"
+  },
+  "sd_shark_s_lo": {
+    "hex": "#5b6d95",
+    "note": "sea-defence の小さいサメの青灰（暗）"
+  },
+  "sd_shark_m_hi": {
+    "hex": "#edc56b",
+    "note": "sea-defence の中くらいのサメの黄（明）"
+  },
+  "sd_shark_m_base": {
+    "hex": "#e0a21c",
+    "note": "sea-defence の中くらいのサメの黄（中）"
+  },
+  "sd_shark_m_lo": {
+    "hex": "#aa7a2f",
+    "note": "sea-defence の中くらいのサメの黄（暗）"
+  },
+  "sd_stripe_m_hi": {
+    "hex": "#c49e64",
+    "note": "sea-defence の中くらいのサメの縞の茶（明）"
+  },
+  "sd_stripe_m_base": {
+    "hex": "#9a5f10",
+    "note": "sea-defence の中くらいのサメの縞の茶（中）"
+  },
+  "sd_stripe_m_lo": {
+    "hex": "#794b27",
+    "note": "sea-defence の中くらいのサメの縞の茶（暗）"
+  },
+  "sd_shark_b_hi": {
+    "hex": "#cd8492",
+    "note": "sea-defence の大きいサメの赤紫（明）"
+  },
+  "sd_shark_b_base": {
+    "hex": "#a83260",
+    "note": "sea-defence の大きいサメの赤紫（中）"
+  },
+  "sd_shark_b_lo": {
+    "hex": "#832b5f",
+    "note": "sea-defence の大きいサメの赤紫（暗）"
+  },
+  "sd_scar_hi": {
+    "hex": "#aa767e",
+    "note": "sea-defence の大きいサメの傷の濃い赤紫（明）"
+  },
+  "sd_scar_base": {
+    "hex": "#6c1a3c",
+    "note": "sea-defence の大きいサメの傷の濃い赤紫（中）"
+  },
+  "sd_scar_lo": {
+    "hex": "#591b46",
+    "note": "sea-defence の大きいサメの傷の濃い赤紫（暗）"
+  },
+  "sd_egg_hi": {
+    "hex": "#ffdc86",
+    "note": "sea-defence の卵・星・題の字の黄（明）"
+  },
+  "sd_egg_base": {
+    "hex": "#ffc94a",
+    "note": "sea-defence の卵・星・題の字の黄（中）"
+  },
+  "sd_egg_lo": {
+    "hex": "#bf954f",
+    "note": "sea-defence の卵・星・題の字の黄（暗）"
+  },
+  "sd_rock_hi": {
+    "hex": "#b4b8b8",
+    "note": "sea-defence の岩の灰（明）"
+  },
+  "sd_rock_base": {
+    "hex": "#7d8ba0",
+    "note": "sea-defence の岩の灰（中）"
+  },
+  "sd_rock_lo": {
+    "hex": "#646a8c",
+    "note": "sea-defence の岩の灰（暗）"
+  },
+  "sd_cheek_hi": {
+    "hex": "#ffcdb8",
+    "note": "sea-defence のほおの桃色（明）"
+  },
+  "sd_cheek_base": {
+    "hex": "#ffb0a0",
+    "note": "sea-defence のほおの桃色（中）"
+  },
+  "sd_cheek_lo": {
+    "hex": "#bf848c",
+    "note": "sea-defence のほおの桃色（暗）"
+  },
+  "sd_pale_hi": {
+    "hex": "#ffe5de",
+    "note": "sea-defence の吸盤・サンゴの先の薄い桃色（明）"
+  },
+  "sd_pale_base": {
+    "hex": "#ffd9e2",
+    "note": "sea-defence の吸盤・サンゴの先の薄い桃色（中）"
+  },
+  "sd_pale_lo": {
+    "hex": "#bfa0ba",
+    "note": "sea-defence の吸盤・サンゴの先の薄い桃色（暗）"
+  },
+  "sd_mouth": {
+    "hex": "#6b1530",
+    "note": "sea-defence の口の中の濃い赤"
+  },
+  "sd_crack": {
+    "hex": "#8a4b12",
+    "note": "sea-defence の卵のひびの茶"
+  },
+  "sd_white": {
+    "hex": "#ffffff",
+    "note": "sea-defence の白目・歯・光の白"
+  },
+  "sd_ground_hi": {
+    "hex": "#2b9d98",
+    "note": "sea-defence の海底（明）"
+  },
+  "sd_ground_base": {
+    "hex": "#1f8a8c",
+    "note": "sea-defence の海底（中）"
+  },
+  "sd_ground_lo": {
+    "hex": "#1a7a80",
+    "note": "sea-defence の海底（暗）"
+  },
+  "sd_path_hi": {
+    "hex": "#fbe8bd",
+    "note": "sea-defence の砂の道（明）"
+  },
+  "sd_path_base": {
+    "hex": "#f3d9a0",
+    "note": "sea-defence の砂の道（中）"
+  },
+  "sd_path_lo": {
+    "hex": "#e6c484",
+    "note": "sea-defence の砂の道（暗）"
+  },
+  "sd_edge": {
+    "hex": "#b98a4e",
+    "note": "sea-defence の道のふちの茶"
+  },
+  "sd_weed_hi": {
+    "hex": "#86cf98",
+    "note": "sea-defence の海藻（明）"
+  },
+  "sd_weed_base": {
+    "hex": "#2fb36a",
+    "note": "sea-defence の海藻（中）"
+  },
+  "sd_weed_lo": {
+    "hex": "#1e7f5a",
+    "note": "sea-defence の海藻（暗）"
+  },
+  "sd_stone_hi": {
+    "hex": "#8ca5b5",
+    "note": "sea-defence の飾りの岩（明）"
+  },
+  "sd_stone_base": {
+    "hex": "#5b7f95",
+    "note": "sea-defence の飾りの岩（中）"
+  },
+  "sd_stone_lo": {
+    "hex": "#445e7d",
+    "note": "sea-defence の飾りの岩（暗）"
   }
 }

@@ -47,7 +47,8 @@ OUTLINE_HARD, OUTLINE_WARN = 24.0, 30.0   # an outline exists to be an edge
 OTHER_HARD, OTHER_WARN = 6.0, 10.0
 
 # 輪郭の色見本の名前。check_colors は色見本の段で測る（用途の色 contour・eyepatch などは、この色見本を指す）
-OUTLINE_NAMES = {"outline"}
+# sd_outline は sea-defence の toy 型の輪郭
+OUTLINE_NAMES = {"outline", "sd_outline"}
 
 
 def _linear(channel: int) -> float:

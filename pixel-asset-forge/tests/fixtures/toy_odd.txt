@@ -1,0 +1,13 @@
+# type: toy
+# size: 9x8
+# light: top
+# bg: transparent
+# map: o=toy_contour a=toy_octo_base
+.........
+..ooooo..
+.oaaaaao.
+.oaaaaao.
+.oaaaaao.
+.oaaaaao.
+..ooooo..
+.........

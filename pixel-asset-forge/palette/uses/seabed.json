@@ -1,0 +1,67 @@
+{
+  "seabed_ground_hi": {
+    "swatch": "sd_ground_hi",
+    "kind": "seabed",
+    "note": "海底（明）"
+  },
+  "seabed_ground_base": {
+    "swatch": "sd_ground_base",
+    "kind": "seabed",
+    "note": "海底（中）"
+  },
+  "seabed_ground_lo": {
+    "swatch": "sd_ground_lo",
+    "kind": "seabed",
+    "note": "海底（暗）"
+  },
+  "seabed_path_hi": {
+    "swatch": "sd_path_hi",
+    "kind": "seabed",
+    "note": "砂の道（明）"
+  },
+  "seabed_path_base": {
+    "swatch": "sd_path_base",
+    "kind": "seabed",
+    "note": "砂の道（中）"
+  },
+  "seabed_path_lo": {
+    "swatch": "sd_path_lo",
+    "kind": "seabed",
+    "note": "砂の道（暗）"
+  },
+  "seabed_edge": {
+    "swatch": "sd_edge",
+    "kind": "seabed",
+    "note": "道のふちの茶"
+  },
+  "seabed_weed_hi": {
+    "swatch": "sd_weed_hi",
+    "kind": "seabed",
+    "note": "海藻（明）"
+  },
+  "seabed_weed_base": {
+    "swatch": "sd_weed_base",
+    "kind": "seabed",
+    "note": "海藻（中）"
+  },
+  "seabed_weed_lo": {
+    "swatch": "sd_weed_lo",
+    "kind": "seabed",
+    "note": "海藻（暗）"
+  },
+  "seabed_stone_hi": {
+    "swatch": "sd_stone_hi",
+    "kind": "seabed",
+    "note": "飾りの岩（明）"
+  },
+  "seabed_stone_base": {
+    "swatch": "sd_stone_base",
+    "kind": "seabed",
+    "note": "飾りの岩（中）"
+  },
+  "seabed_stone_lo": {
+    "swatch": "sd_stone_lo",
+    "kind": "seabed",
+    "note": "飾りの岩（暗）"
+  }
+}

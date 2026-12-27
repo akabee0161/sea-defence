@@ -33,9 +33,13 @@ export function validateStage(stage: StageDef): string[] {
   if (outside.length > 0) return outside;
 
   const problems: string[] = [];
-  if (paths.length !== goalCols.length) {
-    problems.push('道の数と卵の場所の数が違います');
-  }
+  goalCols.forEach((col, i) => {
+    if (goalCols.indexOf(col) !== i) {
+      problems.push(`卵の場所 ${col} 列が重なっています`);
+    } else if (!paths.some((path) => path[path.length - 1]?.[0] === col)) {
+      problems.push(`卵の場所 ${col} 列に着く道がありません`);
+    }
+  });
   if (goalCols[initialGoalIdx] === undefined) {
     problems.push(`最初の卵の場所 ${initialGoalIdx} がありません`);
   }
@@ -46,7 +50,7 @@ export function validateStage(stage: StageDef): string[] {
     );
     if (slanted) problems.push(`道 ${i} が斜めになっています`);
     const end = path[path.length - 1];
-    if (!end || end[0] !== goalCols[i] || end[1] !== goalRow) {
+    if (!end || !goalCols.includes(end[0]) || end[1] !== goalRow) {
       problems.push(`道 ${i} の終わりが卵の場所と合いません`);
     }
   });
@@ -75,6 +79,14 @@ export function validateStage(stage: StageDef): string[] {
     if (grid.isPathTile(col, row) !== ON_PATH.has(kind)) {
       const where = ON_PATH.has(kind) ? '道の上' : '道の外';
       problems.push(`${kind} (${key}) は${where}に置いてください`);
+    }
+  }
+
+  for (const step of stage.tutorial) {
+    if (!('spot' in step)) continue;
+    const { col, row } = step.spot;
+    if (!seen.has(`${col},${row}`)) {
+      problems.push(`案内の場所 (${col},${row}) に置き場所がありません`);
     }
   }
 

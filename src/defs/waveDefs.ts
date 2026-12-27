@@ -120,3 +120,131 @@ export const REEF_WAVES: readonly WaveDef[] = [
     ],
   },
 ];
+
+// ── ステージ 1〜5 ──
+
+export const STAGE1_WAVES: readonly WaveDef[] = [
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 3 },
+      { enemyId: 'small', spawnIdx: 0, delay: 3 },
+      { enemyId: 'small', spawnIdx: 0, delay: 3 },
+    ],
+  },
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+    ],
+  },
+];
+
+export const STAGE2_WAVES: readonly WaveDef[] = [
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+    ],
+  },
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'medium', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'medium', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 0 },
+    ],
+  },
+];
+
+export const STAGE3_WAVES: readonly WaveDef[] = [
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 1 },
+    ],
+  },
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'medium', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'medium', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+      { enemyId: 'medium', spawnIdx: 0 },
+      { enemyId: 'small', spawnIdx: 1 },
+      { enemyId: 'medium', spawnIdx: 1 },
+      { enemyId: 'small', spawnIdx: 0 },
+    ],
+  },
+];
+
+export const STAGE4_WAVES: readonly WaveDef[] = [
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2 },
+    ],
+  },
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'medium', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'medium', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+    ],
+  },
+];
+
+export const STAGE5_WAVES: readonly WaveDef[] = [
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'medium', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+    ],
+  },
+  {
+    timeBonusTargetSec: 60,
+    spawns: [
+      { enemyId: 'small', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'medium', spawnIdx: 0, delay: 2.5 },
+      { enemyId: 'small', spawnIdx: 1, delay: 2.5 },
+      { enemyId: 'boss', spawnIdx: 0, delay: 2.5 },
+    ],
+  },
+];

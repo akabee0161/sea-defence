@@ -14,8 +14,6 @@ const TOWER_KINDS: Record<Exclude<SpotKind, 'coral'>, TowerKind> = {
   eel: TowerKind.Eel,
 };
 
-const cache = new Map<SpotKind, HTMLCanvasElement>();
-
 function drawAlly(renderer: Renderer, kind: SpotKind): void {
   if (kind === 'coral') {
     const coral = new CoralWall(0, 0);
@@ -26,11 +24,8 @@ function drawAlly(renderer: Renderer, kind: SpotKind): void {
   }
 }
 
-/** 置き場所に出す影絵（100×100、仲間が中央）。種類ごとに 1 度だけ作る。 */
-export function getSilhouette(kind: SpotKind): HTMLCanvasElement {
-  const cached = cache.get(kind);
-  if (cached) return cached;
-
+/** 仲間が中央の 100×100 の canvas に、塗りつぶさない絵を描く */
+function renderAlly(kind: SpotKind): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE;
   canvas.height = SIZE;
@@ -45,11 +40,30 @@ export function getSilhouette(kind: SpotKind): HTMLCanvasElement {
   ctx.translate(25, -25);
   drawAlly(renderer, kind);
   ctx.restore();
+  return canvas;
+}
 
+/** 種類ごとに 1 度だけ作る */
+function cachedByKind(
+  make: (kind: SpotKind) => HTMLCanvasElement,
+): (kind: SpotKind) => HTMLCanvasElement {
+  const cache = new Map<SpotKind, HTMLCanvasElement>();
+  return (kind) => {
+    const image = cache.get(kind) ?? make(kind);
+    cache.set(kind, image);
+    return image;
+  };
+}
+
+/** 仲間の絵（100×100）。説明の画面に出す。 */
+export const getAllyImage = cachedByKind(renderAlly);
+
+/** 置き場所に出す影絵（100×100）。 */
+export const getSilhouette = cachedByKind((kind) => {
+  const canvas = renderAlly(kind);
+  const ctx = new Renderer(canvas).context;
   ctx.globalCompositeOperation = 'source-in';
   ctx.fillStyle = COLOR;
   ctx.fillRect(0, 0, SIZE, SIZE);
-
-  cache.set(kind, canvas);
   return canvas;
-}
+});

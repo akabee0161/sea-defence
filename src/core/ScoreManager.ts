@@ -12,10 +12,10 @@ export class ScoreManager {
   finalizeWave(
     _waveNumber: number,
     currentHp: number,
-    spawnCompletedAt: number | null,
+    secondsSinceAllSpawned: number | null,
   ): WaveScoreDetails {
     const eggScore = currentHp * 50;
-    const timeBonus = this.calcTimeBonus(spawnCompletedAt);
+    const timeBonus = this.calcTimeBonus(secondsSinceAllSpawned);
     const total = eggScore + timeBonus;
     const crackedEggsEarned = currentHp;
 
@@ -24,9 +24,8 @@ export class ScoreManager {
     return this._lastWaveDetails;
   }
 
-  private calcTimeBonus(spawnCompletedAt: number | null): number {
-    if (spawnCompletedAt === null) return 0;
-    const elapsedSec = (performance.now() - spawnCompletedAt) / 1000;
+  private calcTimeBonus(elapsedSec: number | null): number {
+    if (elapsedSec === null) return 0;
     return Math.max(0, 1000 - Math.floor(elapsedSec / 2) * 50);
   }
 

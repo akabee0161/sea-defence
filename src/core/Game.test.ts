@@ -4,9 +4,9 @@ import { createFakeCanvas } from '../test/fakeCanvas.ts';
 import { Game } from './Game.ts';
 
 // タコの場所 (2,2) = (125,175)、最初のサメの出口 = (25,75)、2 つ目の卵の場所 = (375,675)
-const setup = (stage: StageDef = getStage(6)) => {
+const setup = (stage: StageDef = getStage(6), { tutorial = false } = {}) => {
   const input = createFakeCanvas();
-  const game = new Game(input.canvas, stage);
+  const game = new Game(input.canvas, stage, { tutorial });
   const run = (sec: number) => {
     for (let i = 0; i < Math.round(sec * 60); i++) game.update(1 / 60);
   };
@@ -78,6 +78,9 @@ describe('Game の操作', () => {
   });
   it('移動の途中でそばの置き場所をタップすると、前の行き先へ流れない', () => {
     const { game, run, tap } = setup();
+    tap(200, 620);
+    run(2);
+    expect(game.snapshot().player.y).toBeCloseTo(620, 3);
     tap(20, 570);
     run(4 / 60);
     const before = game.snapshot().player;
@@ -268,5 +271,161 @@ describe('Game の操作', () => {
     tap(375, 675);
     run(1.1);
     expect(game.snapshot()).toMatchObject({ hatching: 0, towers: 1 });
+  });
+  it('「つぎへ」を二度押ししても、次のウェーブは始まらない', () => {
+    const { game, run } = setup({
+      ...getStage(1),
+      waves: [emptyWave, emptyWave],
+    });
+    game.startNextWave();
+    run(0.1);
+    game.startNextWave();
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('build');
+    expect(game.canStartWave).toBe(false);
+    run(0.6);
+    expect(game.canStartWave).toBe(true);
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('wave');
+  });
+  it('次のステージへ進んだ直後は、▶ が少しの間押せない', () => {
+    const { game, run } = setup();
+    game.holdStart();
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('build');
+    run(0.6);
+    game.startNextWave();
+    expect(game.snapshot().phase).toBe('wave');
+  });
+  it('一時停止中は ▶ を押せない', () => {
+    const { game } = setup();
+    game.togglePause();
+    expect(game.canStartWave).toBe(false);
+  });
+  it('ステージ 1 を案内どおりに進められる', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    expect(game.snapshot().guide).toBe('しろい まるを タッチ！');
+    game.startNextWave();
+    tap(225, 575); // 頼んでいない場所
+    run(1);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'build',
+      hatching: 0,
+      // カジキは、下の案内の帯に隠れない所から始まる
+      player: { x: 200, y: 570 },
+    });
+    tap(175, 375);
+    run(1);
+    expect(game.snapshot().guide).toBe('かげを タッチ！');
+    tap(175, 375);
+    run(0.1);
+    expect(game.snapshot().guide).toBe('▶を おして はじめよう');
+    game.startNextWave();
+    run(3);
+    expect(game.snapshot().guide).toBe('サメを タッチ！');
+    const stopped = game.snapshot().enemies;
+    run(5);
+    // サメは止まったまま、増えない
+    expect(game.snapshot().enemies).toEqual(stopped);
+    tap(stopped[0].x, stopped[0].y);
+    expect(game.snapshot()).toMatchObject({ guide: null, dashing: true });
+    run(1);
+    expect(game.snapshot().enemies).not.toEqual(stopped);
+  });
+  it('サメが止まっている間にやり直すと、案内の最初から始まる', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    tap(175, 375);
+    run(1);
+    tap(175, 375);
+    run(0.1);
+    game.startNextWave();
+    run(3);
+    game.togglePause();
+    game.togglePause();
+    game.restart();
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'build',
+      guide: 'しろい まるを タッチ！',
+      towers: 0,
+    });
+  });
+  it('案内より先に突進しても、サメは止まったままにならない', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    tap(175, 375);
+    run(1);
+    tap(175, 375);
+    run(0.1);
+    game.startNextWave();
+    run(1 / 60);
+    const [first] = game.snapshot().enemies;
+    tap(first.x, first.y);
+    run(3);
+    expect(game.snapshot().guide).toBeNull();
+    const before = game.snapshot().enemies;
+    run(0.5);
+    expect(game.snapshot().enemies).not.toEqual(before);
+  });
+  it('今の案内の種類が分かる', () => {
+    const { game, run } = setup(getStage(1), { tutorial: true });
+    expect(game.guideType).toBe('approach');
+    run(0.1);
+    expect(game.guideType).toBe('approach');
+  });
+  it('止める・動かすを指定できる', () => {
+    const { game } = setup();
+    game.setPaused(true);
+    game.setPaused(true);
+    expect(game.isPaused).toBe(true);
+    game.setPaused(false);
+    expect(game.isPaused).toBe(false);
+  });
+  it('案内中は、頼んでいない場所に影絵を出さない', () => {
+    const { game, run } = setup(getStage(1), { tutorial: true });
+    run(0.1);
+    // 開始位置のそばには別のタコの場所 (4,10) がある
+    expect(game.snapshot().nearSpot).toBeNull();
+  });
+  it('卵が着くたびに上の表示の数が増え、途中で「つぎへ」を押しても数は正しい', () => {
+    const { game, run } = setup({
+      ...getStage(1),
+      waves: [emptyWave, emptyWave],
+    });
+    game.startNextWave();
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({
+      crackedEggs: 5,
+      shownCrackedEggs: 2,
+    });
+    game.advanceEffects(0.85);
+    expect(game.snapshot().shownCrackedEggs).toBe(3);
+    game.startNextWave();
+    expect(game.snapshot()).toMatchObject({
+      crackedEggs: 5,
+      shownCrackedEggs: 5,
+    });
+  });
+  it('最後のウェーブの後は、ウェーブ終了の画面にならず卵も飛ばない', () => {
+    const { game, run } = setup({ ...getStage(1), waves: [emptyWave] });
+    game.startNextWave();
+    run(0.1);
+    expect(game.isWaveClear).toBe(false);
+    expect(game.snapshot()).toMatchObject({
+      phase: 'clear',
+      crackedEggs: 5,
+      shownCrackedEggs: 5,
+    });
+  });
+  it('最初のコマより前のタップでも、案内の決まりが効く', () => {
+    const { game, run, tap } = setup(getStage(1), { tutorial: true });
+    tap(225, 575); // 頼んでいない場所 (4,10)
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 0 });
+    game.restart();
+    tap(225, 575);
+    run(0.1);
+    expect(game.snapshot()).toMatchObject({ crackedEggs: 2, hatching: 0 });
   });
 });

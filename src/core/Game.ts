@@ -1,6 +1,6 @@
 import { ENEMY_DEFS } from '../defs/enemyDefs.ts';
 import type { PlacementSpot } from '../defs/mapDefs.ts';
-import type { StageDef } from '../defs/stageDefs.ts';
+import type { StageDef, TutorialStep } from '../defs/stageDefs.ts';
 import { Bullet } from '../entities/Bullet.ts';
 import { CoralWall } from '../entities/CoralWall.ts';
 import { EATING_INTERVAL, Enemy, type EnemyKind } from '../entities/Enemy.ts';
@@ -11,11 +11,13 @@ import { MapGrid, TILE_SIZE } from '../level/MapGrid.ts';
 import { ObjectPool } from '../utils/ObjectPool.ts';
 import { findPath } from '../utils/Pathfinding.ts';
 import { Vector2D } from '../utils/Vector2D.ts';
+import { getSilhouette } from './allyImage.ts';
+import { EggFlight } from './EggFlight.ts';
 import { Hatchery } from './Hatchery.ts';
 import { InputHandler } from './InputHandler.ts';
 import { Renderer } from './Renderer.ts';
 import { ScoreManager } from './ScoreManager.ts';
-import { getSilhouette } from './silhouette.ts';
+import { Tutorial } from './Tutorial.ts';
 import { decideTap } from './tapAction.ts';
 import { WaveManager } from './WaveManager.ts';
 
@@ -32,6 +34,15 @@ const ATTACK_HIT_DIST = 8;
 const CORAL_BLOCK_RADIUS = 28;
 const CORAL_DAMAGE_PER_SECOND = 30;
 const NOTICE_DURATION = 1.5;
+// 「つぎへ」の二度押しで次のウェーブが始まらないように、▶ を待たせる秒数
+const START_DELAY = 0.5;
+// サメがここまで下りてきたら「見えた」とみなし、突進の案内を出す
+const SHARK_IN_VIEW_Y = 175;
+// カジキの開始位置の、画面の下からの距離。下の案内の帯に隠れない高さ
+const PLAYER_HOME_FROM_BOTTOM = 130;
+// 上の表示の、かえりかけの卵の絵の位置
+const HUD_EGG_X = 18;
+const HUD_EGG_Y = 25;
 const COOLDOWN_FLASH_DURATION = 0.3;
 // 影絵を出す（＝置ける）カジキとの距離
 const NEAR_SPOT_DIST = 75;
@@ -70,11 +81,15 @@ export type GamePhase =
 export interface GameSnapshot {
   phase: GamePhase;
   crackedEggs: number;
+  /** 上の表示に出す数（飛んでいる途中の卵はまだ数えない） */
+  shownCrackedEggs: number;
   hatching: number;
   towers: number;
   corals: number;
   dashing: boolean;
   notice: string | null;
+  /** 画面に出している案内 */
+  guide: string | null;
   /** 影絵を出している置き場所 */
   nearSpot: { col: number; row: number } | null;
   player: { x: number; y: number };
@@ -120,11 +135,15 @@ export class Game {
   private _isPaused = false;
 
   private readonly hatchery = new Hatchery();
+  private readonly eggFlight = new EggFlight();
   private notice: string | null = null;
   /** タップで選んだ置き場所。そばにいる間は、一番近い場所より優先する */
   private focusSpot: PlacementSpot | null = null;
   private noticeTimer = 0;
   private cooldownFlashTimer = 0;
+  private startDelay = 0;
+  private readonly hasNextStage: boolean;
+  private readonly tutorial: Tutorial;
 
   private damageFlashTimer = 0;
 
@@ -137,8 +156,17 @@ export class Game {
   private rafId = 0;
   private running = false;
 
-  constructor(canvas: HTMLCanvasElement, stage: StageDef) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    stage: StageDef,
+    {
+      hasNextStage = false,
+      tutorial = true,
+    }: { hasNextStage?: boolean; tutorial?: boolean } = {},
+  ) {
     this.stage = stage;
+    this.hasNextStage = hasNextStage;
+    this.tutorial = new Tutorial(tutorial ? stage.tutorial : []);
     this.renderer = new Renderer(canvas);
     this.mapGrid = new MapGrid(stage.map);
     this.resetEggs();
@@ -156,7 +184,10 @@ export class Game {
       },
     );
 
-    this.playerHome = new Vector2D(canvas.width / 2, canvas.height - 80);
+    this.playerHome = new Vector2D(
+      canvas.width / 2,
+      canvas.height - PLAYER_HOME_FROM_BOTTOM,
+    );
     this.player = new Player(this.playerHome.x, this.playerHome.y);
 
     this.inputHandler = new InputHandler(canvas, this.renderer, {
@@ -180,7 +211,16 @@ export class Game {
   }
 
   togglePause(): void {
-    this._isPaused = !this._isPaused;
+    this.setPaused(!this._isPaused);
+  }
+
+  setPaused(paused: boolean): void {
+    this._isPaused = paused;
+  }
+
+  /** 画面に出している案内の種類 */
+  get guideType(): TutorialStep['type'] | null {
+    return this.tutorial.current?.type ?? null;
   }
 
   restart(): void {
@@ -193,10 +233,13 @@ export class Game {
     this.accumulated = 0;
     this.damageFlashTimer = 0;
     this.hatchery.clear();
+    this.eggFlight.clear();
     this.focusSpot = null;
     this.notice = null;
     this.noticeTimer = 0;
     this.cooldownFlashTimer = 0;
+    this.startDelay = 0;
+    this.tutorial.restart();
     this.lastWaveScoreDetails = null;
 
     this.enemies = [];
@@ -227,14 +270,33 @@ export class Game {
   startNextWave(): void {
     if (this.waveClearPhase) {
       this.waveClearPhase = false;
+      this.eggFlight.clear();
       // 開いていない卵の場所があるときだけ、場所を選ぶ
       this.eggPlacingPhase = this.mapGrid.goalCols.some(
         (_, gi) => !this.activeGoalIndices.has(gi),
       );
+      this.holdStart();
       return;
     }
 
+    if (!this.canStartWave) return;
     this.waveManager.startWave();
+    this.tutorial.onWaveStart();
+  }
+
+  /** ▶ を少しの間押せなくする（「つぎへ」の直後） */
+  holdStart(): void {
+    this.startDelay = START_DELAY;
+  }
+
+  /** ▶ を押せるか */
+  get canStartWave(): boolean {
+    return (
+      this.phase === 'build' &&
+      !this._isPaused &&
+      this.startDelay <= 0 &&
+      !this.tutorial.blocksStart
+    );
   }
 
   get phase(): GamePhase {
@@ -252,15 +314,26 @@ export class Game {
     return {
       phase: this.phase,
       crackedEggs: this.crackedEggs,
+      shownCrackedEggs: this.shownCrackedEggs,
       hatching: this.hatchery.eggs.length,
       towers: this.towers.length,
       corals: this.corals.length,
       dashing: this.isPlayerAttacking,
       notice: this.notice,
+      guide: this.tutorial.current?.text ?? null,
       nearSpot: near && { col: near.col, row: near.row },
       player: point(this.player.pos),
       enemies: this.enemies.map((e) => point(e.pos)),
     };
+  }
+
+  private get shownCrackedEggs(): number {
+    return this.crackedEggs - this.eggFlight.flying.length;
+  }
+
+  /** 止まっている画面でも進む動き。一時停止中は呼ばない */
+  advanceEffects(deltaTime: number): void {
+    this.eggFlight.update(deltaTime);
   }
 
   get currentWave(): number {
@@ -306,6 +379,8 @@ export class Game {
       }
     }
 
+    if (!this._isPaused) this.advanceEffects(elapsed / 1000);
+
     this.draw();
     this.rafId = requestAnimationFrame(this.loop);
   };
@@ -313,9 +388,23 @@ export class Game {
   // ── Update ─────────────────────────────────────────────────────────────────
 
   update(deltaTime: number): void {
+    this.tutorial.observe({
+      phase: this.phase,
+      nearSpot: this.findNearSpot(),
+      sharkInView: this.enemies.some(
+        (e) => e.isActive && !e.isDying && e.pos.y >= SHARK_IN_VIEW_Y,
+      ),
+    });
+
     // 0. 孵った卵から仲間を出す
     for (const spot of this.hatchery.update(deltaTime)) this.spawnAlly(spot);
     this.updateTimers(deltaTime);
+
+    // 突進の案内の間は、サメも仲間も止めて、頼んだ操作を待つ
+    if (this.tutorial.freezesWorld) {
+      this.player.update(deltaTime);
+      return;
+    }
 
     // 1. ウェーブマネージャ更新（スポーン発生）
     this.waveManager.update(deltaTime, this.enemies.length);
@@ -553,16 +642,18 @@ export class Game {
   }
 
   private onWaveClear(waveNumber: number): void {
-    const spawnCompletedAt = this.waveManager.getAllEnemiesSpawnedTimestamp();
     const details = this.scoreManager.finalizeWave(
       waveNumber,
       this.playerHp,
-      spawnCompletedAt,
+      this.waveManager.secondsSinceAllSpawned,
     );
     this.lastWaveScoreDetails = details;
     this.notice = null;
 
     this.crackedEggs += details.crackedEggsEarned;
+    // このコールバックの時点では、最後のウェーブでも isGameClear はまだ false
+    const hasNextWave = waveNumber < this.waveManager.totalWaves;
+    if (hasNextWave) this.launchSavedEggs();
     for (const gi of this.activeGoalIndices) {
       this.goalEggs[gi] = EGGS_PER_GOAL;
     }
@@ -572,9 +663,20 @@ export class Game {
       coral.restore();
     }
 
-    if (!this.waveManager.isGameClear) {
-      this.waveClearPhase = true;
-    }
+    if (hasNextWave) this.waveClearPhase = true;
+  }
+
+  /** 残っている卵を、その卵の場所から上の表示へ飛ばす */
+  private launchSavedEggs(): void {
+    this.eggFlight.start(
+      [...this.activeGoalIndices].flatMap((gi) => {
+        const center = this.mapGrid.spotCenter(
+          this.mapGrid.goalCols[gi],
+          this.mapGrid.goalRow,
+        );
+        return Array.from({ length: this.goalEggs[gi] }, () => center);
+      }),
+    );
   }
 
   private handleEggPlaced(col: number, row: number): void {
@@ -657,6 +759,8 @@ export class Game {
       nearSpot,
       crackedEggs: this.crackedEggs,
     });
+    if (!this.tutorial.allows(action)) return false;
+    this.tutorial.onAction(action);
 
     switch (action.type) {
       case 'dash':
@@ -687,6 +791,7 @@ export class Game {
 
   private handleDrag(point: Vector2D): void {
     if (this.eggPlacingPhase || this.isPlayerAttacking) return;
+    if (!this.tutorial.allows({ type: 'move' })) return;
     this.focusSpot = null;
     this.movePlayer(point);
   }
@@ -709,7 +814,11 @@ export class Game {
   private findNearSpot(): PlacementSpot | null {
     let nearest: PlacementSpot | null = null;
     let nearestDist = NEAR_SPOT_DIST;
+    const step = this.tutorial.current;
+    // 案内中は、頼んでいる場所だけに影絵を出す
+    const asked = step && 'spot' in step ? step.spot : null;
     for (const spot of this.mapGrid.allSpots) {
+      if (asked && (spot.col !== asked.col || spot.row !== asked.row)) continue;
       if (this.occupiedSpots.has(`${spot.col},${spot.row}`)) continue;
       const center = this.mapGrid.spotCenter(spot.col, spot.row);
       const dist = this.player.pos.distanceTo(center);
@@ -748,6 +857,7 @@ export class Game {
       if (this.noticeTimer <= 0) this.notice = null;
     }
     this.cooldownFlashTimer = Math.max(0, this.cooldownFlashTimer - deltaTime);
+    this.startDelay = Math.max(0, this.startDelay - deltaTime);
   }
 
   private startAttack(target: Enemy): void {
@@ -817,17 +927,19 @@ export class Game {
     this.drawSpawnPreview();
     if (nearSpot) this.drawSpotSilhouette(nearSpot);
     this.drawHatchingEggs();
-    if (this.notice !== null && !this.gameOver) this.drawBanner(this.notice);
+    this.drawMessage();
 
     if (this.damageFlashTimer > 0) this.drawDamageFlash();
 
     this.drawHUD();
+    this.drawEggFlight();
 
     if (this._isPaused && !this.gameOver && !this.waveManager.isGameClear) {
       this.drawPausedOverlay();
     }
     if (
       this.waveClearPhase &&
+      this.eggFlight.flying.length === 0 &&
       !this.gameOver &&
       !this.waveManager.isGameClear
     ) {
@@ -985,9 +1097,9 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(0, 0, r.width, 50);
 
-    this.drawHudCrackedEggIcon(ctx, 18, CY, 9);
+    this.drawHudCrackedEggIcon(ctx, HUD_EGG_X, HUD_EGG_Y, 9);
     r.drawText(
-      `×${this.crackedEggs}`,
+      `×${this.shownCrackedEggs}`,
       new Vector2D(31, 30),
       '#c8e88a',
       `bold 15px ${FONT}`,
@@ -1006,8 +1118,21 @@ export class Game {
     ctx.textAlign = 'right';
     ctx.font = `bold 13px ${FONT}`;
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 160, CY);
+    // 右のボタン（?・⏸・↩・▶ か「つぎへ」）の分を空ける
+    ctx.fillText(`とくてん ${this.scoreManager.total}`, r.width - 195, CY);
     ctx.restore();
+  }
+
+  /** 前半は普通の卵、後半はかえりかけの卵 */
+  private drawEggFlight(): void {
+    const ctx = this.renderer.context;
+    for (const { from, progress } of this.eggFlight.flying) {
+      const eased = progress * progress * (3 - 2 * progress);
+      const x = from.x + (HUD_EGG_X - from.x) * eased;
+      const y = from.y + (HUD_EGG_Y - from.y) * eased;
+      if (progress < 0.5) this.drawHudEggIcon(ctx, x, y, 9);
+      else this.drawHudCrackedEggIcon(ctx, x, y, 10);
+    }
   }
 
   private drawMiniShark(
@@ -1248,7 +1373,11 @@ export class Game {
 
     ctx.font = `14px ${FONT}`;
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fillText('↩ で もういちど', cx, cy + 152);
+    ctx.fillText(
+      this.hasNextStage ? '「つぎへ」で つぎの ステージ' : '↩ で もういちど',
+      cx,
+      cy + 152,
+    );
 
     ctx.textAlign = 'left';
   }
@@ -1298,6 +1427,56 @@ export class Game {
     ctx.restore();
   }
 
+  /** 案内と知らせ。重なったら知らせを出す */
+  private drawMessage(): void {
+    if (this.gameOver) return;
+    const step = this.tutorial.current;
+    if (step) this.drawPointer(step);
+    const text = this.notice ?? step?.text;
+    if (text) this.drawBanner(text);
+  }
+
+  /** 案内で触ってほしい所。▶ はボタンの側を光らせる */
+  private drawPointer(step: TutorialStep): void {
+    if (step.type === 'approach' || step.type === 'place') {
+      this.drawFingerAt(this.mapGrid.spotCenter(step.spot.col, step.spot.row));
+    } else if (step.type === 'dash') {
+      let lowest: Enemy | null = null;
+      for (const enemy of this.enemies) {
+        if (!enemy.isActive || enemy.isDying) continue;
+        if (!lowest || enemy.pos.y > lowest.pos.y) lowest = enemy;
+      }
+      if (lowest) this.drawFingerAt(lowest.pos);
+    }
+  }
+
+  /** 広がる黄色い輪と、下から指す白い指 */
+  private drawFingerAt({ x, y }: Vector2D): void {
+    const ctx = this.renderer.context;
+    const time = Date.now() / 1000;
+    const wave = time % 1; // 約 1 秒周期
+    const bob = Math.sin(time * Math.PI * 2) * 4;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 18 + wave * 22, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 224, 102, ${(1 - wave).toFixed(2)})`;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 指先が (0,0)。人さし指と握った手を 1 つの輪郭で描く
+    ctx.translate(x, y + 14 + bob);
+    ctx.beginPath();
+    ctx.roundRect(-6, 0, 12, 30, 6);
+    ctx.roundRect(-13, 20, 28, 24, 9);
+    ctx.strokeStyle = '#0d2842';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+
   private drawBanner(text: string): void {
     const ctx = this.renderer.context;
     const { width, height } = this.renderer;
@@ -1306,7 +1485,7 @@ export class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.60)';
     ctx.fillRect(0, bannerY, width, 44);
     ctx.fillStyle = '#ffbb33';
-    ctx.font = `bold 13px ${FONT}`;
+    ctx.font = `bold 18px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, width / 2, bannerY + 22);

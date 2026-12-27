@@ -11,9 +11,16 @@
       <canvas id="game-canvas"></canvas>
       <!-- HUD button bar — overlaid on the canvas HUD strip -->
       <div id="top-bar">
+        <button id="btn-help"       class="hud-btn" aria-label="なかまの せつめい">?</button>
         <button id="btn-pause"      class="hud-btn">⏸</button>
         <button id="btn-restart"    class="hud-btn restart-btn">↩</button>
         <button id="btn-start-wave" class="hud-btn start-btn">▶</button>
+      </div>
+      <!-- `?` で出す仲間の説明。canvas の上にかぶせる -->
+      <div id="help" hidden>
+        <p class="help-lead">サメを タッチすると カジキが とつげき！</p>
+        <ul id="help-list"></ul>
+        <button id="btn-help-close">とじる</button>
       </div>
     </div>
 

@@ -206,10 +206,6 @@ export class Game {
     this.inputHandler.destroy();
   }
 
-  togglePause(): void {
-    this.setPaused(!this._isPaused);
-  }
-
   setPaused(paused: boolean): void {
     this._isPaused = paused;
   }
@@ -343,9 +339,6 @@ export class Game {
   }
   get isGameClear(): boolean {
     return this.waveManager.isGameClear;
-  }
-  get isPaused(): boolean {
-    return this._isPaused;
   }
   get isEggPlacing(): boolean {
     return this.eggPlacingPhase;
@@ -1113,6 +1106,7 @@ export class Game {
     ctx.fillStyle = '#f1c40f';
     // 右のボタンの幅が変わっても重ならないように、左から書く
     ctx.fillText(`${this.scoreManager.total}てん`, 118, CY);
+    ctx.restore();
   }
 
   /** 前半は普通の卵、後半はかえりかけの卵 */

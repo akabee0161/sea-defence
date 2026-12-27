@@ -102,7 +102,18 @@ function go(screen: Screen): void {
   }
 }
 
-const retryStage = (): void => startStage(stageId);
+/** 未クリアは restart（終えた案内は繰り返さない）。クリア済みは案内なしで作り直す */
+function retryStage(): void {
+  if (!game || progress.current.cleared.includes(stageId)) {
+    startStage(stageId);
+    return;
+  }
+  game.restart();
+  lastPhase = null;
+  showOverlay(null);
+  game.holdStart();
+}
+
 const leaveStage = (): void => go({ type: 'select' });
 
 document.getElementById('title-art')?.append(getStoryImage('swordfish'));

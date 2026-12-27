@@ -348,3 +348,21 @@ body {
     box-shadow: 0 0 16px 8px rgba(255, 224, 102, 0.4);
   }
 }
+
+/* 低い画面（横向き）では、得点の行にかからないようにボタンを横に並べる */
+@media (max-height: 480px) {
+  #result {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  #result > :first-child,
+  #result > :last-child {
+    margin: 0 0 8px;
+  }
+
+  #result button {
+    width: 170px;
+  }
+}

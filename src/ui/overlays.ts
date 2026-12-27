@@ -20,8 +20,19 @@ let current: OverlayId | null = null;
 let openedAt = 0;
 let listening = false;
 
+/** 捨てる click か。閉じた直後は、下から出てくる上のボタンだけ捨てる */
+export function dropsClick(
+  open: OverlayId | null,
+  changedAt: number,
+  now: number,
+  onTopBar: boolean,
+): boolean {
+  return (open !== null || onTopBar) && isGuarded(changedAt, now);
+}
+
 function dropEarlyClick(event: Event): void {
-  if (current === null || !isGuarded(openedAt, performance.now())) return;
+  const onTopBar = !!(event.target as Element).closest('#top-bar');
+  if (!dropsClick(current, openedAt, performance.now(), onTopBar)) return;
   event.stopPropagation();
   event.preventDefault();
 }
@@ -42,8 +53,4 @@ export function showOverlay(id: OverlayId | null): void {
   // 画面の下に隠れたボタンを、キーボードでも押せないようにする
   const topBar = document.getElementById('top-bar');
   if (topBar) topBar.inert = id !== null;
-}
-
-export function currentOverlay(): OverlayId | null {
-  return current;
 }

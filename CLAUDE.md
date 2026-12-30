@@ -62,7 +62,7 @@ npm run format   # Biome フォーマット自動修正（src/ 対象）
 
 ## 絵の決まり
 
-- 絵の元は `pixel-asset-forge/assets/**/*.txt`。直し方と書き出しは README「絵の作り方」。描く前に `pixel-asset-forge/CLAUDE.md` を読む
+- 絵の元は `pixel-asset-forge/assets/**/*.txt`。直し方と書き出しは docs/development.md「絵の作り方」。描く前に `pixel-asset-forge/CLAUDE.md` を読む
 - `pixel-asset-forge/` は forge 本体の写し。道具・型・色を直したら `pixel-asset-forge/UPSTREAM.md` に 1 行足す
 - 1 画素は 2×2px、位置は 2px の格子にそろえる（`art/sprites.ts` の `drawSprite`・`drawTile` がそろえる）。例外は話の大写しと題の字の 4px だけ。絵を `rotate` で回したり、整数倍でなく伸ばしたりしない
 - 向きは反転と、傾けて描いた絵で表す（`art/facing.ts`）。カジキとウツボの頭は 5 つ、サメは 3 つの傾き
